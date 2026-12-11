@@ -12,3 +12,12 @@ Thumbs.db
 npm-debug.log*
 server/uploads/*
 !server/uploads/.gitkeep
+
+# Angular artifacts
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+# Runtime exports and uploads
+bignay-alert.zip
+server/uploads/*
+!server/uploads/.gitkeep
