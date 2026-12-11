@@ -9,11 +9,35 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:7
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --eval 'db.adminCommand({ ping: 1 })'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      PORT: 3217
+      MONGODB_URI: mongodb://127.0.0.1:27017
+      MONGODB_DATABASE: bignay_alert_ci
+      MONGODB_STATE_COLLECTION: integration_state
+      CLIENT_ORIGIN: http://127.0.0.1:3217
+      ADMIN_USERNAME: ci_admin
+      ADMIN_EMAIL: ci_admin@example.invalid
+      SEED_DEMO_DATA: 'false'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Create ephemeral test credentials
+        run: |
+          echo "ADMIN_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "TEST_RESPONDER_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
       - run: npm ci
       - name: Update vulnerable transitive frontend packages
         run: npm audit fix --prefix frontend --package-lock-only
@@ -22,6 +46,25 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: npm test
+      - name: Start API for MongoDB integration tests
+        run: |
+          node server.js > /tmp/bignay-api.log 2>&1 &
+          echo $! > /tmp/bignay-api.pid
+          for attempt in $(seq 1 40); do
+            if curl -fsS http://127.0.0.1:3217/api/health/ > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/bignay-api.log
+          exit 1
+      - run: npm run test:integration
+      - name: Stop API
+        if: always()
+        run: |
+          if [ -f /tmp/bignay-api.pid ]; then
+            kill "$(cat /tmp/bignay-api.pid)" || true
+          fi
       - name: Commit patched frontend lockfile
         if: success()
         run: |
