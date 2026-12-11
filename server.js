@@ -1259,14 +1259,16 @@ app.post('/api/incidents/', requireRoles(ROLES.RESIDENT, ROLES.ADMINISTRATOR), (
     errors.latitude = ['A valid GPS location is required for an SOS alert.'];
   }
   if (photo_data) {
-    const photoMatch = typeof photo_data === 'string'
-      ? /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(photo_data)
+    const photoPrefixes = ['data:image/jpeg;base64,', 'data:image/png;base64,', 'data:image/webp;base64,'];
+    const photoPrefix = typeof photo_data === 'string'
+      ? photoPrefixes.find((prefix) => photo_data.toLowerCase().startsWith(prefix))
       : null;
-    const encoded = photoMatch?.[1] || '';
-    const decodedBytes = encoded
+    const encoded = photoPrefix ? photo_data.slice(photoPrefix.length) : '';
+    const validBase64 = /^[A-Za-z0-9+/]+={0,2}$/.test(encoded);
+    const decodedBytes = validBase64
       ? Math.floor((encoded.length * 3) / 4) - (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0)
       : 0;
-    if (!photoMatch || decodedBytes <= 0 || decodedBytes > 3 * 1024 * 1024) {
+    if (!photoPrefix || !validBase64 || decodedBytes <= 0 || decodedBytes > 3 * 1024 * 1024) {
       errors.photo_data = ['Photo must be a JPG, PNG, or WebP image up to 3 MB.'];
     }
   }
