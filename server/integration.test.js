@@ -264,4 +264,19 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
 
   const badOrigin = await fetch(`${base}/api/health/`, { headers: { Origin: 'https://untrusted.example' } });
   assert.equal(badOrigin.status, 403);
+
+  const adminSocket = await connectWebSocket(adminCookie);
+  const logoutResponse = await fetch(`${base}/api/users/logout/`, {
+    method: 'POST',
+    headers: { Cookie: adminCookie, 'X-CSRFToken': csrf.token, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  await expectStatus(logoutResponse, 200);
+  const logoutCloseCode = await new Promise((resolve, reject) => {
+    adminSocket.once('close', (code) => resolve(code));
+    adminSocket.once('error', reject);
+  });
+  assert.equal(logoutCloseCode, 4001, 'logout should close the authenticated WebSocket');
+  const loggedOutProfile = await fetch(`${base}/api/users/profile/`, { headers: { Cookie: adminCookie } });
+  assert.equal(loggedOutProfile.status, 401);
 });
