@@ -47,7 +47,7 @@ See `SECURITY-REVIEW.md` for remaining risks. These measures are not a formal pe
 
 ## Verified by GitHub Actions
 
-Latest full green verification at commit: `09094a70da8001d417a00cb6e87a1488624b93f5`.
+Latest full green verification at commit: `a649c842268d7b0cdcff2e6003b5911c11510dcc`.
 
 - Root `npm ci` completed successfully.
 - Frontend `npm ci` completed successfully.
