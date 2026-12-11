@@ -35,6 +35,8 @@ jobs:
         run: |
           echo "ADMIN_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
           echo "TEST_RESPONDER_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "TEST_RESIDENT_ONE_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          echo "TEST_RESIDENT_TWO_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
       - run: npm ci
       - name: Update vulnerable transitive frontend packages
         run: npm audit fix --prefix frontend --package-lock-only
