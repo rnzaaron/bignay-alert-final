@@ -37,7 +37,7 @@ This final repository reuses the original Jarvis application rather than replaci
    - ADMIN_PASSWORD to a unique password with at least 12 characters.
    - CLIENT_ORIGIN to the public frontend origin when hosting the frontend separately.
 
-   The first administrator is created only when the MongoDB state collection is empty. Do not use a sample/demo password.
+   The first administrator is created on startup when no administrator exists and these environment values are present. Do not use a sample/demo password.
 
 3. Install the API dependencies:
 
