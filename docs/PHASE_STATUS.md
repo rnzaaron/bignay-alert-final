@@ -34,19 +34,20 @@ The code is based on the original Jarvis application. The earlier Django backend
 - Password hashes use bcrypt; login attempts are throttled.
 - CSRF checks apply to login, registration, and other state-changing API requests; token comparison is constant-time.
 - CORS allows same-origin and explicitly configured origins; localhost/LAN development origins are disabled in production.
-- WebSocket connections require a valid session and validate browser origins.
+- WebSocket connections require a valid session and validate browser origins; sockets close on logout, account deactivation, and eight-hour session expiry.
 - Incident messages are limited to the reporter, assigned responder, and administrators.
 - Precise responder GPS is limited to the responder, administrators, and the reporter of that responder's active assigned incident. The same audience is used for live GPS WebSocket updates.
 - Continuous responder GPS sharing starts only while the responder is on duty and stops when availability is set to OFFLINE.
 - Offline incident queue entries are bound to the authenticated account and are only synced for that same account.
 - PWA service worker caches the app shell/static assets, not authenticated API responses or WebSocket traffic.
 - Production Docker runtime runs as the non-root Node user.
+- The health endpoint pings MongoDB and reports a degraded state when database connectivity or persistence writes fail.
 
 See `SECURITY-REVIEW.md` for remaining risks. These measures are not a formal penetration-test certification.
 
 ## Verified by GitHub Actions
 
-Latest full green verification at commit: `0b98c0170c564f6958c5d342e1f9615cf96a545e`.
+Latest full green verification at commit: `09094a70da8001d417a00cb6e87a1488624b93f5`.
 
 - Root `npm ci` completed successfully.
 - Frontend `npm ci` completed successfully.
@@ -56,7 +57,7 @@ Latest full green verification at commit: `0b98c0170c564f6958c5d342e1f9615cf96a5
 - Production Docker image build passed.
 - Six Node backend unit tests passed.
 - One Angular frontend unit test passed.
-- MongoDB-backed API integration test passed against a disposable MongoDB 7 service. It covered administrator bootstrap/login, resident registration and approval, resident incident creation, incident ownership restrictions, responder provisioning, admin assignment, responder dispatch status, precise GPS access over REST and WebSocket for the assigned reporter, denial of precise GPS to unrelated residents, CSRF rejection, and untrusted-origin rejection.
+- MongoDB-backed API integration test passed against a disposable MongoDB 7 service. It covered administrator bootstrap/login, resident registration and approval, resident incident creation, incident ownership restrictions, responder provisioning, admin assignment, responder dispatch status, precise GPS access over REST and WebSocket for the assigned reporter, denial of precise GPS to unrelated residents, invalid GPS-coordinate rejection, eight-hour session expiry, account-deactivation revocation, logout/WebSocket closure, CSRF rejection, and untrusted-origin rejection.
 - CI credentials are generated per run and masked in logs.
 
 ## Not yet verified
@@ -64,7 +65,7 @@ Latest full green verification at commit: `0b98c0170c564f6958c5d342e1f9615cf96a5
 - Physical Android/iOS GPS behavior, browser permission prompts, and continuous tracking during actual duty use
 - Production HTTPS deployment, secure cookie behavior behind the chosen hosting proxy, and real-device PWA installation
 - MongoDB snapshot reload, multi-instance behavior, concurrent writes, crash recovery, and backup/restore
-- Persistent session storage and a production-grade session rotation/revocation strategy (sessions currently clear when the Node process restarts)
+- Persistent session storage and a production-grade session rotation/revocation strategy (sessions expire after eight hours and clear when the Node process restarts)
 - Full manual browser workflows across all Resident, Responder, and Administrator screens
 - Actual Barangay Bignay hotline numbers, evacuation centers, and emergency-zone boundaries
 - Formal security review/penetration testing and operational approval by Barangay Bignay
