@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import WebSocket from 'ws';
 
 const base = process.env.BIGNAY_API_URL || 'http://127.0.0.1:3217';
 
@@ -8,6 +9,33 @@ function cookiePair(headers, name) {
   const line = values.find((value) => value.startsWith(`${name}=`));
   assert.ok(line, `Missing ${name} cookie`);
   return line.split(';')[0];
+}
+
+
+async function connectWebSocket(cookie) {
+  return new Promise((resolve, reject) => {
+    const socket = new WebSocket(base.replace(/^http/, 'ws') + '/ws', { headers: { Cookie: cookie } });
+    socket.once('open', () => resolve(socket));
+    socket.once('error', reject);
+  });
+}
+
+function waitForMessage(socket, predicate, timeoutMs = 5000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      socket.off('message', onMessage);
+      reject(new Error('Timed out waiting for expected WebSocket event.'));
+    }, timeoutMs);
+    const onMessage = (data) => {
+      let message;
+      try { message = JSON.parse(data.toString()); } catch { return; }
+      if (!predicate(message)) return;
+      clearTimeout(timer);
+      socket.off('message', onMessage);
+      resolve(message);
+    };
+    socket.on('message', onMessage);
+  });
 }
 
 async function getCsrf() {
@@ -153,12 +181,33 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
   });
   assert.equal(acceptedStatus.status, 200, await acceptedStatus.text());
 
+  const reporterSocket = await connectWebSocket(residentOneCookie);
+  const unrelatedSocket = await connectWebSocket(residentTwoCookie);
+  const unrelatedEvents = [];
+  unrelatedSocket.on('message', (data) => {
+    try { unrelatedEvents.push(JSON.parse(data.toString())); } catch { /* ignore malformed frame */ }
+  });
+  const reporterLocationEvent = waitForMessage(
+    reporterSocket,
+    (message) => message.type === 'responder:location',
+  );
+
   const gpsUpdate = await fetch(`${base}/api/responders/me/location/`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', Cookie: responderCookie, 'X-CSRFToken': csrf.token },
     body: JSON.stringify({ latitude: 14.7463, longitude: 121.0046 }),
   });
   assert.equal(gpsUpdate.status, 200, await gpsUpdate.text());
+  const locationEvent = await reporterLocationEvent;
+  assert.equal(locationEvent.payload.latitude, 14.7463);
+  await new Promise((resolve) => setTimeout(resolve, 150));
+  assert.equal(
+    unrelatedEvents.some((message) => message.type === 'responder:location'),
+    false,
+    'unrelated residents must not receive precise responder GPS events',
+  );
+  reporterSocket.close();
+  unrelatedSocket.close();
 
   const reporterResponderList = await fetch(`${base}/api/responders/`, { headers: { Cookie: residentOneCookie } });
   assert.equal(reporterResponderList.status, 200);
