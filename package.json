@@ -3,11 +3,19 @@
   "version": "0.1.0",
   "private": true,
   "description": "Emergency reporting and response coordination for Barangay Bignay",
-  "workspaces": ["server"],
+  "workspaces": [
+    "server",
+    "client"
+  ],
   "scripts": {
     "dev:server": "npm --workspace server run dev",
     "start:server": "npm --workspace server start",
-    "test": "npm --workspace server test"
+    "test": "npm --workspace server test",
+    "dev:client": "npm --workspace client run start",
+    "build:client": "npm --workspace client run build",
+    "seed:admin": "npm --workspace server run seed:admin"
   },
-  "engines": { "node": ">=20" }
+  "engines": {
+    "node": ">=20"
+  }
 }
