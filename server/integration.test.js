@@ -63,6 +63,9 @@ async function login(username, password, csrf) {
     body: JSON.stringify({ username, password }),
   });
   await expectStatus(response, 200);
+  const sessionHeader = response.headers.getSetCookie().find((value) => value.startsWith('sessionid='));
+  assert.ok(sessionHeader, 'Login should set a session cookie');
+  assert.match(sessionHeader, /Max-Age=28800/i, 'Session cookie should expire after eight hours');
   return `${csrf.cookie}; ${cookiePair(response.headers, 'sessionid')}`;
 }
 
