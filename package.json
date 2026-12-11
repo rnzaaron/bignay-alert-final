@@ -1,0 +1,13 @@
+{
+  "name": "bignay-alert-final",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Emergency reporting and response coordination for Barangay Bignay",
+  "workspaces": ["server"],
+  "scripts": {
+    "dev:server": "npm --workspace server run dev",
+    "start:server": "npm --workspace server start",
+    "test": "npm --workspace server test"
+  },
+  "engines": { "node": ">=20" }
+}
