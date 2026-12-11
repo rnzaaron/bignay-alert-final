@@ -332,17 +332,17 @@ function sanitizeResponderForViewer(responder, req) {
 
   const isSelf = responder.user === req.user?.id;
   let isAssignedResponder = false;
-  if (req.userProfile?.role === ROLES.RESPONDER) {
-    for (const incident of store.incidents.values()) {
-      if (incident.assigned_responder_id === responder.id) {
-        const requesterResponder = Array.from(store.responders.values()).find(
-          (item) => item.user === req.user.id,
-        );
-        if (requesterResponder?.id === responder.id) isAssignedResponder = true;
-        if (incident.reporter_id === req.user.id) isAssignedResponder = true;
-      }
+  for (const incident of store.incidents.values()) {
+    if (
+      incident.assigned_responder_id === responder.id &&
+      incident.reporter_id === req.user?.id &&
+      !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(incident.status)
+    ) {
+      isAssignedResponder = true;
+      break;
     }
   }
+  if (req.userProfile?.role === ROLES.RESPONDER && isSelf) isAssignedResponder = true;
 
   if (isSelf || isAssignedResponder) return responder;
   return {
