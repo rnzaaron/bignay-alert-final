@@ -759,10 +759,13 @@ export class ApiService {
   }
 
   private async queueOfflineIncident(body: Record<string, unknown>): Promise<void> {
+    const ownerUserId = this.profile()?.user_id;
+    if (!ownerUserId) throw new Error('Sign in before saving an incident to the offline queue.');
     const db = await this.openOfflineQueue();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('incidentQueue', 'readwrite');
       tx.objectStore('incidentQueue').add({
+        owner_user_id: ownerUserId,
         body,
         queued_at: new Date().toISOString(),
       });
@@ -776,21 +779,25 @@ export class ApiService {
   private async refreshOfflineQueueCount(): Promise<void> {
     try {
       const db = await this.openOfflineQueue();
-      const count = await new Promise<number>((resolve, reject) => {
+      const ownerUserId = this.profile()?.user_id;
+      const entries = await new Promise<Array<{ owner_user_id?: string }>>((resolve, reject) => {
         const tx = db.transaction('incidentQueue', 'readonly');
-        const request = tx.objectStore('incidentQueue').count();
+        const request = tx.objectStore('incidentQueue').getAll();
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);
       });
       db.close();
-      this.offlineQueueCount.set(count);
+      this.offlineQueueCount.set(ownerUserId
+        ? entries.filter((entry) => entry.owner_user_id === ownerUserId).length
+        : 0);
     } catch {
       this.offlineQueueCount.set(0);
     }
   }
 
   async syncOfflineIncidentQueue(): Promise<void> {
-    if (!navigator.onLine) return;
+    const ownerUserId = this.profile()?.user_id;
+    if (!navigator.onLine || !ownerUserId) return;
     let db: IDBDatabase;
     try {
       db = await this.openOfflineQueue();
@@ -798,7 +805,7 @@ export class ApiService {
       return;
     }
 
-    const entries = await new Promise<Array<{ id: number; body: Record<string, unknown> }>>(
+    const entries = await new Promise<Array<{ id: number; body: Record<string, unknown>; owner_user_id?: string }>>(
       (resolve, reject) => {
         const tx = db.transaction('incidentQueue', 'readonly');
         const request = tx.objectStore('incidentQueue').getAll();
@@ -807,7 +814,7 @@ export class ApiService {
       },
     );
 
-    for (const entry of entries) {
+    for (const entry of entries.filter((item) => item.owner_user_id === ownerUserId)) {
       try {
         await firstValueFrom(
           this.http.post<Incident>('/api/incidents/', entry.body, { withCredentials: true }),
