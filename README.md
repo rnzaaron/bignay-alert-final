@@ -82,6 +82,21 @@ Stop the app without deleting its database:
 
 To permanently delete the local MongoDB volume and all local app data, use `docker compose down -v`. Do not run that command unless you intentionally want to erase the database.
 
+## Docker Compose
+
+For a containerized local deployment:
+
+1. Copy .env.example to .env and set ADMIN_USERNAME, ADMIN_EMAIL, and a unique ADMIN_PASSWORD.
+2. Run:
+
+       docker compose up --build -d
+
+3. Open http://localhost:3000.
+4. View logs with docker compose logs -f app.
+5. Stop with docker compose down. The MongoDB named volume is retained; use docker compose down -v only when you intentionally want to delete the local database.
+
+The Compose MongoDB service is for local development/demo use and is not exposed on a host port. For public deployment, use a secured managed MongoDB deployment with authentication, backups, and network restrictions.
+
 ## Demo data
 
 SEED_DEMO_DATA defaults to false. Set it to true only for local demonstrations on a disposable database. Demo mode creates sample accounts with published example passwords and sample incidents. **Never enable demo seeding on a public or production database.**
