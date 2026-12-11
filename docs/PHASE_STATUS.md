@@ -50,16 +50,17 @@ Latest verified commit at the time of this update: a6227d9.
 - Angular production build completed successfully.
 - Six Node backend unit tests passed.
 - One Angular frontend unit test passed.
+- A MongoDB-backed integration test passed: database health, environment-seeded administrator login, profile/dashboard access, responder account provisioning, CSRF rejection, and untrusted-origin rejection.
 
 ## Not yet verified
 
-- Live MongoDB connection, persistence reload, and concurrent-write behavior
+- MongoDB persistence reload, concurrent-write behavior, and backup/restore (a disposable MongoDB-backed API smoke test passes)
 - MongoDB connection, persistence reload, and concurrent-write behavior
 - Browser login/registration/CSRF flow
 - Resident/responder/admin role-boundary tests
 - WebSocket origin/session behavior with multiple clients
 - Live GPS on a physical phone and location-privacy checks
-- PWA offline install/sync and notification behavior
+- PWA offline install/sync and notification behavior (the service worker now avoids caching authenticated API responses)
 - Deployment with HTTPS, production cookies, and backup/restore
 
 The original Angular 22.3 / TypeScript 6 dependency set is in use. The frontend css-what advisory was fixed to 8.1.0 and the current CI audit passes.
