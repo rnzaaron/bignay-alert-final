@@ -1,0 +1,13 @@
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+frontend/node_modules
+frontend/.angular
+frontend/dist
+frontend/coverage
+bignay-alert.zip
+*.log
+.DS_Store
