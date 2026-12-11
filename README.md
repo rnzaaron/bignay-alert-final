@@ -97,7 +97,7 @@ SEED_DEMO_DATA defaults to false. Set it to true only for local demonstrations o
 - WebSocket clients must have an authenticated session.
 - Incident messages are restricted to the reporter, assigned responder, and administrators.
 - Responder GPS fields are reduced for viewers who are not authorized to see precise location.
-- Sessions are held in memory and are cleared when the server restarts; users must sign in again after a restart.
+- Sessions expire after eight hours and are held in memory; users must sign in again after a server restart.
 
 ## Operational cautions
 
