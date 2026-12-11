@@ -193,6 +193,13 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
   });
   await expectStatus(acceptedStatus, 200);
 
+  const invalidGpsUpdate = await fetch(`${base}/api/responders/me/location/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: responderCookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({ latitude: 91, longitude: 121.0046 }),
+  });
+  await expectStatus(invalidGpsUpdate, 400);
+
   const reporterSocket = await connectWebSocket(residentOneCookie);
   const unrelatedSocket = await connectWebSocket(residentTwoCookie);
   const unrelatedEvents = [];
