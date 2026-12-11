@@ -786,7 +786,7 @@ app.post('/api/users/staff/', requireRoles(ROLES.ADMINISTRATOR), async (req, res
     id: userId,
     username: cleanUsername,
     email: String(email || '').trim(),
-    passwordHash: await bcrypt.hash(String(password), 8),
+    passwordHash: await bcrypt.hash(String(password), 12),
     is_active: true,
     is_superuser: false,
     created_at: timestamp,
@@ -1774,12 +1774,23 @@ app.patch('/api/responders/me/location/', requireRoles(ROLES.RESPONDER, ROLES.AD
   if (!profile) return res.status(404).json({ detail: 'ResponderProfile not found.' });
 
   const { latitude, longitude } = req.body || {};
-  if (latitude == null || longitude == null || Number.isNaN(Number(latitude)) || Number.isNaN(Number(longitude))) {
-    return res.status(400).json({ error: 'Valid latitude and longitude are required.' });
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (
+    latitude == null ||
+    longitude == null ||
+    !Number.isFinite(lat) ||
+    !Number.isFinite(lng) ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180
+  ) {
+    return res.status(400).json({ error: 'Valid latitude (-90 to 90) and longitude (-180 to 180) are required.' });
   }
 
-  profile.latitude = Number(latitude);
-  profile.longitude = Number(longitude);
+  profile.latitude = lat;
+  profile.longitude = lng;
   profile.location_updated_at = nowIso();
   profile.updated_at = profile.location_updated_at;
 
