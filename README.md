@@ -41,7 +41,7 @@ This final repository reuses the original Jarvis application rather than replaci
 
 3. Install the API dependencies:
 
-       npm install
+       npm ci
 
 4. Install the Angular dependencies:
 
@@ -105,4 +105,4 @@ Verify local emergency hotline numbers, evacuation center details, zone boundari
 
 ## Verification status
 
-GitHub Actions has passed root/frontend dependency installation, the frontend dependency audit, Node syntax checks, the Angular production build, the production Docker image build, six backend unit tests, one Angular unit test, and MongoDB-backed API integration checks covering resident registration/approval, incident ownership, admin dispatch, responder status updates, precise GPS access over REST and WebSocket, CSRF, and CORS. The most recent offline-queue account-isolation changes are awaiting their CI result. Physical-device GPS, persistence recovery, session durability, and production deployment remain unverified. See docs/PHASE_STATUS.md for the verification record and remaining work. Team setup and collaboration rules are in CONTRIBUTING.md.
+GitHub Actions has passed root/frontend dependency installation, the frontend dependency audit, Node syntax checks, the Angular production build, the production Docker image build, six backend unit tests, one Angular unit test, and MongoDB-backed API integration checks covering resident registration/approval, incident ownership, admin dispatch, responder status updates, precise GPS access over REST and WebSocket, CSRF, and CORS. The account-bound offline queue and on-duty GPS-sharing changes are included in the latest green CI run. Physical-device GPS, persistence recovery, session durability, and production deployment remain unverified. See docs/PHASE_STATUS.md for the verification record and remaining work. Team setup and collaboration rules are in CONTRIBUTING.md.
