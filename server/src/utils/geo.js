@@ -1,0 +1,3 @@
+const EARTH_RADIUS_KM = 6371;
+export function calculateDistanceKm(a,b){const rad=x=>x*Math.PI/180;const dLat=rad(b.lat-a.lat),dLng=rad(b.lng-a.lng);const h=Math.sin(dLat/2)**2+Math.cos(rad(a.lat))*Math.cos(rad(b.lat))*Math.sin(dLng/2)**2;return 2*EARTH_RADIUS_KM*Math.asin(Math.sqrt(Math.min(1,h)));}
+export function calculateEtaMinutes(distanceKm,averageSpeedKmh=25){if(!Number.isFinite(distanceKm)||distanceKm<0||!Number.isFinite(averageSpeedKmh)||averageSpeedKmh<=0)throw new RangeError("Distance must be non-negative and speed must be positive.");return Math.ceil(distanceKm/averageSpeedKmh*60);}
