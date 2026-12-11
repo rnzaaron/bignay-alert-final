@@ -47,7 +47,7 @@ async function registerAndApprove(username, password, adminCookie, csrf) {
       id_back_data: image,
     }),
   });
-  assert.equal(register.status, 201, await register.text());
+  assert.equal(register.status, 202, await register.text());
 
   const applicationsResponse = await fetch(`${base}/api/users/registrations/`, {
     headers: { Cookie: adminCookie },
@@ -100,7 +100,7 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
   assert.ok(responder);
   assert.equal(typeof responder.latitude, 'number');
 
-  const residentOnePassword = 'Resident-One-CI-Password-2026!';
+  const residentOnePassword = process.env.TEST_RESIDENT_ONE_PASSWORD;
   const residentOneCookie = await registerAndApprove('ci_resident_one', residentOnePassword, adminCookie, csrf);
   const incidentResponse = await fetch(`${base}/api/incidents/`, {
     method: 'POST',
@@ -117,7 +117,7 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
   assert.equal(incidentResponse.status, 201, await incidentResponse.text());
   const incident = await incidentResponse.json();
 
-  const residentTwoPassword = 'Resident-Two-CI-Password-2026!';
+  const residentTwoPassword = process.env.TEST_RESIDENT_TWO_PASSWORD;
   const residentTwoCookie = await registerAndApprove('ci_resident_two', residentTwoPassword, adminCookie, csrf);
   const unauthorizedMessages = await fetch(`${base}/api/incidents/${incident.id}/messages/`, {
     headers: { Cookie: residentTwoCookie },
@@ -138,6 +138,36 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
     body: JSON.stringify({ status: 'EN_ROUTE' }),
   });
   assert.equal(unauthorizedStatus.status, 403);
+
+  const assignment = await fetch(`${base}/api/incidents/${incident.id}/assign/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({ responder_id: responder.id }),
+  });
+  assert.equal(assignment.status, 200, await assignment.text());
+
+  const acceptedStatus = await fetch(`${base}/api/incidents/${incident.id}/status/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: responderCookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({ status: 'ACCEPTED' }),
+  });
+  assert.equal(acceptedStatus.status, 200, await acceptedStatus.text());
+
+  const gpsUpdate = await fetch(`${base}/api/responders/me/location/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: responderCookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({ latitude: 14.7463, longitude: 121.0046 }),
+  });
+  assert.equal(gpsUpdate.status, 200, await gpsUpdate.text());
+
+  const reporterResponderList = await fetch(`${base}/api/responders/`, { headers: { Cookie: residentOneCookie } });
+  assert.equal(reporterResponderList.status, 200);
+  const reporterResponder = (await reporterResponderList.json()).find((item) => item.id === responder.id);
+  assert.equal(reporterResponder.latitude, 14.7463, 'reporter should see GPS for the responder assigned to their active incident');
+
+  const unrelatedResponderList = await fetch(`${base}/api/responders/`, { headers: { Cookie: residentTwoCookie } });
+  const unrelatedResponder = (await unrelatedResponderList.json()).find((item) => item.id === responder.id);
+  assert.equal('latitude' in unrelatedResponder, false, 'other residents must not see precise responder GPS');
 
   const noCsrf = await fetch(`${base}/api/users/logout/`, {
     method: 'POST',
