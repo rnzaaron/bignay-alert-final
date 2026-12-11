@@ -76,4 +76,4 @@ Verify local emergency hotline numbers, evacuation center details, zone boundari
 
 ## Verification status
 
-Source code has been transferred and security hardening has begun. Dependency installation, frontend build, live MongoDB integration, browser/device tests, and production deployment have not yet been verified in this environment. See docs/PHASE_STATUS.md for the remaining work and verification record.
+GitHub Actions has passed root/frontend dependency installation, the frontend moderate-severity dependency audit, Node syntax checks, the Angular production build, six backend unit tests, and one Angular unit test. Live MongoDB integration, browser/device tests, and production deployment are still unverified. See docs/PHASE_STATUS.md for the verification record and remaining work.
