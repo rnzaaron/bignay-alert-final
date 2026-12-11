@@ -10,31 +10,77 @@ function cookiePair(headers, name) {
   return line.split(';')[0];
 }
 
-test('Mongo-backed API admin flow and request protections', { timeout: 30000 }, async () => {
+async function getCsrf() {
+  const response = await fetch(`${base}/api/csrf/`);
+  assert.equal(response.status, 200);
+  const cookie = cookiePair(response.headers, 'csrftoken');
+  return { cookie, token: cookie.slice('csrftoken='.length) };
+}
+
+async function login(username, password, csrf) {
+  const response = await fetch(`${base}/api/users/login/`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Cookie: csrf.cookie,
+      'X-CSRFToken': csrf.token,
+    },
+    body: JSON.stringify({ username, password }),
+  });
+  assert.equal(response.status, 200, await response.text());
+  return `${csrf.cookie}; ${cookiePair(response.headers, 'sessionid')}`;
+}
+
+async function registerAndApprove(username, password, adminCookie, csrf) {
+  const image = 'data:image/png;base64,aGVsbG8=';
+  const register = await fetch(`${base}/api/users/register/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: csrf.cookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({
+      username,
+      email: `${username}@example.invalid`,
+      password,
+      contact_number: '09170000001',
+      address: 'Barangay Bignay, Valenzuela City',
+      privacy_consent: true,
+      id_front_data: image,
+      id_back_data: image,
+    }),
+  });
+  assert.equal(register.status, 201, await register.text());
+
+  const applicationsResponse = await fetch(`${base}/api/users/registrations/`, {
+    headers: { Cookie: adminCookie },
+  });
+  assert.equal(applicationsResponse.status, 200);
+  const applications = await applicationsResponse.json();
+  const application = applications.find((item) => item.username === username);
+  assert.ok(application, 'Registration should be visible to administrators');
+
+  const decision = await fetch(`${base}/api/users/registrations/${application.id}/decision/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({ status: 'VERIFIED' }),
+  });
+  assert.equal(decision.status, 200, await decision.text());
+  return login(username, password, csrf);
+}
+
+test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permissions and GPS privacy', { timeout: 60000 }, async () => {
   const health = await fetch(`${base}/api/health/`);
   assert.equal(health.status, 200);
   assert.equal((await health.json()).database, 'connected');
 
-  const csrfResponse = await fetch(`${base}/api/csrf/`);
-  const csrfCookie = cookiePair(csrfResponse.headers, 'csrftoken');
-  const csrfToken = csrfCookie.slice('csrftoken='.length);
+  const csrf = await getCsrf();
+  const adminCookie = await login(process.env.ADMIN_USERNAME, process.env.ADMIN_PASSWORD, csrf);
 
-  const loginResponse = await fetch(`${base}/api/users/login/`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Cookie: csrfCookie, 'X-CSRFToken': csrfToken },
-    body: JSON.stringify({ username: process.env.ADMIN_USERNAME, password: process.env.ADMIN_PASSWORD }),
-  });
-  assert.equal(loginResponse.status, 200, await loginResponse.text());
-  const sessionCookie = cookiePair(loginResponse.headers, 'sessionid');
-  const cookie = `${csrfCookie}; ${sessionCookie}`;
-
-  const profile = await fetch(`${base}/api/users/profile/`, { headers: { Cookie: cookie } });
+  const profile = await fetch(`${base}/api/users/profile/`, { headers: { Cookie: adminCookie } });
   assert.equal(profile.status, 200);
   assert.equal((await profile.json()).role, 'ADMINISTRATOR');
 
   const createResponder = await fetch(`${base}/api/users/staff/`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Cookie: cookie, 'X-CSRFToken': csrfToken },
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie, 'X-CSRFToken': csrf.token },
     body: JSON.stringify({
       username: 'ci_responder',
       password: process.env.TEST_RESPONDER_PASSWORD,
@@ -46,14 +92,56 @@ test('Mongo-backed API admin flow and request protections', { timeout: 30000 }, 
     }),
   });
   assert.equal(createResponder.status, 201, await createResponder.text());
-  const responders = await fetch(`${base}/api/responders/`, { headers: { Cookie: cookie } });
-  assert.equal(responders.status, 200);
-  const responderProfiles = await responders.json();
-  assert.ok(responderProfiles.some((item) => item.username === 'ci_responder'));
+
+  const responderListForAdmin = await fetch(`${base}/api/responders/`, { headers: { Cookie: adminCookie } });
+  assert.equal(responderListForAdmin.status, 200);
+  const responderRecords = await responderListForAdmin.json();
+  const responder = responderRecords.find((item) => item.username === 'ci_responder');
+  assert.ok(responder);
+  assert.equal(typeof responder.latitude, 'number');
+
+  const residentOnePassword = 'Resident-One-CI-Password-2026!';
+  const residentOneCookie = await registerAndApprove('ci_resident_one', residentOnePassword, adminCookie, csrf);
+  const incidentResponse = await fetch(`${base}/api/incidents/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: residentOneCookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({
+      incident_type: 'MEDICAL',
+      priority: 'HIGH',
+      description: 'CI test incident',
+      location: 'Barangay Bignay test location',
+      latitude: 14.7462,
+      longitude: 121.0045,
+    }),
+  });
+  assert.equal(incidentResponse.status, 201, await incidentResponse.text());
+  const incident = await incidentResponse.json();
+
+  const residentTwoPassword = 'Resident-Two-CI-Password-2026!';
+  const residentTwoCookie = await registerAndApprove('ci_resident_two', residentTwoPassword, adminCookie, csrf);
+  const unauthorizedMessages = await fetch(`${base}/api/incidents/${incident.id}/messages/`, {
+    headers: { Cookie: residentTwoCookie },
+  });
+  assert.equal(unauthorizedMessages.status, 403);
+
+  const residentResponderList = await fetch(`${base}/api/responders/`, { headers: { Cookie: residentTwoCookie } });
+  assert.equal(residentResponderList.status, 200);
+  const residentResponder = (await residentResponderList.json()).find((item) => item.username === 'ci_responder');
+  assert.ok(residentResponder);
+  assert.equal('latitude' in residentResponder, false);
+  assert.equal('longitude' in residentResponder, false);
+
+  const responderCookie = await login('ci_responder', process.env.TEST_RESPONDER_PASSWORD, csrf);
+  const unauthorizedStatus = await fetch(`${base}/api/incidents/${incident.id}/status/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: responderCookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({ status: 'EN_ROUTE' }),
+  });
+  assert.equal(unauthorizedStatus.status, 403);
 
   const noCsrf = await fetch(`${base}/api/users/logout/`, {
     method: 'POST',
-    headers: { Cookie: cookie, 'Content-Type': 'application/json' },
+    headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
     body: '{}',
   });
   assert.equal(noCsrf.status, 403);
