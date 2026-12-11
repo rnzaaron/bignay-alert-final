@@ -2,30 +2,69 @@
 
 Last updated: 2026-12-11
 
-## Added to the clean final repository
+## Source reuse
 
-- Environment template and secret exclusions
-- Express API foundation with MongoDB persistence, session cookies, security headers, rate limiting, request sanitization, and CSRF token checks
-- Resident registration/login/logout and session identity endpoints
-- Incident submission, scoped incident listing/detail, status updates, responder assignment, and reporter/admin notifications
-- Responder profile, availability, continuous browser GPS watch while on duty, and admin provisioning/listing endpoints
-- Announcement model and audience-based notifications
-- Emergency zone polygon storage and validation endpoint
-- Administrator activity-log endpoint
-- Angular standalone client with resident registration/login, one-tap SOS with GPS, incident reporting/history, responder availability/live GPS/status actions, admin responder provisioning/dispatch/announcements, notifications, announcements, and 30-second polling
-- Distance/ETA utility tests and a GitHub Actions workflow
+The final repository now reuses the original Jarvis application from the nested project directory in the user's original repository:
+- Express 5 + MongoDB 7 backend and WebSocket server
+- Angular 22 role-based frontend
+- Original incident, dispatch, responder GPS, notification, safety check-in, announcements, hotline, evacuation-center, reporting, and audit-log workflows
 
-## Not yet verified
+The separate Django backend remains untouched in the original repository as a reference for its models, permissions, serializers, and historical test coverage. The final repository runs one production API: the Jarvis Node server.
 
-No dependency installation, Angular compilation, API integration test, MongoDB test, browser test, or deployment test has been run in this environment. CI is configured to run the server test command and Angular build on pushes and pull requests; check the Actions tab for results.
+## Added to the final repository
 
-## Not complete / follow-up work
+- Original Jarvis server, MongoDB persistence layer, business rules, and Angular client copied into a clean repository structure.
+- Root and frontend package manifests and lockfiles.
+- Safe .env.example and secret exclusions.
+- First-administrator bootstrap through environment variables when no administrator exists.
+- Demo seed accounts disabled by default; SEED_DEMO_DATA must remain false in public/production.
+- Login attempt throttling.
+- CSRF checks applied to login, registration, and other state-changing API requests; token comparison uses constant-time comparison.
+- CORS origin allow-list and WebSocket origin validation.
+- Security response headers.
+- Angular dev proxy for /api and /ws.
+- GitHub Actions workflow for dependency installation, Node syntax checks, Angular build, and frontend tests.
 
-- Full admin dashboard for zone management, activity-log browsing, richer responder tracking/map, and complete user management
-- More complete responder incident workflow and map-based assigned-incident view
-- Map rendering, distance/ETA integration, and enforceable GPS retention/access policy (continuous browser GPS streaming is implemented but not yet runtime-verified)
-- Push notifications and offline/PWA behavior
-- Comprehensive backend unit/integration tests and end-to-end tests
-- API schema documentation, production deployment configuration, backups, monitoring, and security review
+## Existing application areas in the reused source
 
-A feature must not be marked complete until implementation and relevant verification both pass.
+- Resident registration with privacy consent and ID verification workflow
+- Resident SOS and incident submission with location, photos, and priority
+- Incident history, status timeline, and two-way incident messages
+- Responder profiles, specialization, availability, live GPS, distance/ETA, and dispatch
+- Administrator incident review, duplicate review, assignment, resident/staff management, and ID verification
+- Zone-based advisories and announcements
+- Notifications and WebSocket event delivery
+- Safety check-ins / roll call
+- Hotline and evacuation-center directories
+- Dashboard statistics, response-time analytics, CSV incident reports, and activity logs
+- Offline incident queue and PWA service worker assets
+
+## Not yet verified in this environment
+
+- npm dependency installation
+- Node server lint after the source transfer/security changes
+- Angular production build
+- Angular unit tests
+- MongoDB connection, persistence reload, and concurrent-write behavior
+- Browser login/registration/CSRF flow
+- Resident/responder/admin role-boundary tests
+- WebSocket origin/session behavior with multiple clients
+- Live GPS on a physical phone and location-privacy checks
+- PWA offline install/sync and notification behavior
+- Deployment with HTTPS, production cookies, and backup/restore
+
+An earlier CI run against the initial prototype failed during dependency resolution because its TypeScript version did not match Angular 22. The final repository now uses the original Angular 22.3 / TypeScript 6 dependency set and has a corrected CI workflow, but a passing run after the migration has not yet been observed.
+
+## Remaining work before calling the application complete
+
+1. Run npm ci at the root and in frontend; resolve any dependency or lockfile issues.
+2. Run Node lint, Angular production build, and Angular tests; fix all failures.
+3. Run API integration tests against a disposable MongoDB database.
+4. Verify role-based access for every endpoint, especially incident messages, responder candidate lists, and precise GPS.
+5. Review MongoDB snapshot persistence under concurrent requests and add backup/restore validation.
+6. Define session expiry/rotation and persistent session storage for production.
+7. Define GPS retention, consent, and authorized access policy.
+8. Verify real barangay hotline numbers, evacuation center details, and zone coordinates.
+9. Perform desktop/mobile browser tests, PWA/offline tests, and HTTPS deployment checks.
+
+A feature is not considered complete solely because its source exists. Completion requires relevant automated tests and manual verification.
