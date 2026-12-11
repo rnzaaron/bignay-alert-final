@@ -64,7 +64,7 @@ Latest full green verification at commit: `0b98c0170c564f6958c5d342e1f9615cf96a5
 - Physical Android/iOS GPS behavior, browser permission prompts, and continuous tracking during actual duty use
 - Production HTTPS deployment, secure cookie behavior behind the chosen hosting proxy, and real-device PWA installation
 - MongoDB snapshot reload, multi-instance behavior, concurrent writes, crash recovery, and backup/restore
-- Session expiry, rotation, and persistent session storage (sessions currently clear when the Node process restarts)
+- Persistent session storage and a production-grade session rotation/revocation strategy (sessions currently clear when the Node process restarts)
 - Full manual browser workflows across all Resident, Responder, and Administrator screens
 - Actual Barangay Bignay hotline numbers, evacuation centers, and emergency-zone boundaries
 - Formal security review/penetration testing and operational approval by Barangay Bignay
