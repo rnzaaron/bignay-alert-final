@@ -9,7 +9,7 @@ Scope: authentication, CSRF, CORS, WebSocket access, incident privacy, responder
 - Session cookies are HTTP-only, SameSite=Lax, and Secure in production.
 - State-changing API requests require a CSRF cookie/header pair; login and registration are protected too.
 - CSRF token comparison uses a constant-time comparison.
-- CORS accepts only configured/local development origins or the request's own origin.
+- CORS accepts the configured origin or same-origin requests; localhost/LAN development origins are enabled only outside production.
 - WebSocket handshakes validate browser origin and require a valid session.
 - Incident message read/write routes call canAccessIncident, limiting access to the reporter, assigned responder, and administrators.
 - Responder listings pass through sanitizeResponderForViewer; precise GPS is returned to the responder, administrators, and the reporter of that responder's active assigned incident only.
