@@ -142,7 +142,7 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
       longitude: 121.0045,
     }),
   });
-  assert.equal(incidentResponse.status, 201, await incidentResponse.text());
+  if (incidentResponse.status !== 201) throw new Error(await incidentResponse.text());
   const incident = await incidentResponse.json();
 
   const residentTwoPassword = process.env.TEST_RESIDENT_TWO_PASSWORD;
