@@ -1106,6 +1106,9 @@ app.patch('/api/users/residents/:pk/active/', requireRoles(ROLES.ADMINISTRATOR),
     for (const [sid, session] of store.sessions.entries()) {
       if (session?.user_id === user.id) store.sessions.delete(sid);
     }
+    for (const client of wsClients) {
+      if (client.userId === user.id) client.ws.close(4003, 'Account deactivated');
+    }
   }
 
   logActivity({
