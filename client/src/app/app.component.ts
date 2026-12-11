@@ -6,11 +6,13 @@ import { HttpClient, HttpHeaders } from "@angular/common/http";
 type User={id:string;name:string;email:string;role:string};
 type Incident={_id:string;type:string;description:string;location:string;severity:string;status:string;createdAt:string};
 @Component({selector:"app-root",standalone:true,imports:[CommonModule,FormsModule],templateUrl:"./app.component.html"})
-export class AppComponent implements OnInit, OnDestroy {\n private refreshTimer?: ReturnType<typeof setInterval>;
+export class AppComponent implements OnInit, OnDestroy {
+ private refreshTimer?: ReturnType<typeof setInterval>;
  readonly api="http://localhost:3000/api"; csrf=""; user:User|null=null; error=""; notice=""; mode="login"; busy=false;
  form={name:"",email:"",password:"",phone:"",address:""}; report={type:"MEDICAL",severity:"MEDIUM",location:"",description:""}; incidents:Incident[]=[]; responders:Array<{_id:string;availability:string;user:{_id:string;name:string}}> = []; notifications:Array<{_id:string;title:string;message:string;readAt:string|null}> = []; announcements:Array<{_id:string;title:string;body:string}> = []; responder={name:"",email:"",password:"",phone:"",specialization:"GENERAL",assignedArea:""}; announcement={title:"",body:"",audience:"ALL"};
  constructor(private http:HttpClient){}
- ngOnInit(){this.refreshCsrf().then(()=>this.http.get<{user:User|null}>(this.api+"/auth/me",{withCredentials:true}).subscribe(r=>{this.user=r.user;this.load();if(this.user)this.refreshTimer=setInterval(()=>this.load(),30000);}));}\n ngOnDestroy(){if(this.refreshTimer)clearInterval(this.refreshTimer);}
+ ngOnInit(){this.refreshCsrf().then(()=>this.http.get<{user:User|null}>(this.api+"/auth/me",{withCredentials:true}).subscribe(r=>{this.user=r.user;this.load();if(this.user)this.refreshTimer=setInterval(()=>this.load(),30000);}));}
+ ngOnDestroy(){if(this.refreshTimer)clearInterval(this.refreshTimer);}
  refreshCsrf(){return new Promise<void>((resolve)=>this.http.get<{csrfToken:string}>(this.api+"/csrf",{withCredentials:true}).subscribe({next:r=>{this.csrf=r.csrfToken;resolve();},error:()=>resolve()}));}
  headers(){return new HttpHeaders({"X-CSRF-Token":this.csrf});}
  submitAuth(){this.busy=true;this.error="";const body=this.mode==="login"?{email:this.form.email,password:this.form.password}:this.form;this.http.post<{user:User}>(this.api+"/auth/"+this.mode,body,{withCredentials:true,headers:this.headers()}).subscribe({next:async r=>{this.user=r.user;await this.refreshCsrf();this.busy=false;this.load();},error:e=>{this.error=e.error?.error?.message||"Authentication failed.";this.busy=false;}});}
