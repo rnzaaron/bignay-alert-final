@@ -1260,7 +1260,7 @@ app.post('/api/incidents/', requireRoles(ROLES.RESIDENT, ROLES.ADMINISTRATOR), (
   }
   if (photo_data) {
     const photoMatch = typeof photo_data === 'string'
-      ? /^data:image\\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(photo_data)
+      ? /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(photo_data)
       : null;
     const encoded = photoMatch?.[1] || '';
     const decodedBytes = encoded
