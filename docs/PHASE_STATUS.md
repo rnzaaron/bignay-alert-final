@@ -2,80 +2,81 @@
 
 Last updated: 2026-12-11
 
-## Source reuse
+## Application architecture
 
-The final repository now reuses the original Jarvis application from the nested project directory in the user's original repository:
-- Express 5 + MongoDB 7 backend and WebSocket server
-- Angular 22 role-based frontend
-- Original incident, dispatch, responder GPS, notification, safety check-in, announcements, hotline, evacuation-center, reporting, and audit-log workflows
+The final repository uses one production application stack:
 
-The separate Django backend remains untouched in the original repository as a reference for its models, permissions, serializers, and historical test coverage. The final repository runs one production API: the Jarvis Node server.
+- Angular 22 standalone frontend in `frontend/`
+- Express 5 + Node.js 22 REST API and WebSocket server in `server.js`
+- MongoDB persistence in `server/persistence.js`
+- Shared domain data and business rules in `server/data.js`
 
-## Added to the final repository
+The code is based on the original Jarvis application. The earlier Django backend remains untouched in the original repository as a reference for its models, permissions, serializers, and historical tests. Django and Express are not run as competing production APIs.
 
-- Original Jarvis server, MongoDB persistence layer, business rules, and Angular client copied into a clean repository structure.
-- Root and frontend package manifests and lockfiles.
-- Safe .env.example and secret exclusions.
-- First-administrator bootstrap through environment variables when no administrator exists.
-- Demo seed accounts disabled by default; SEED_DEMO_DATA must remain false in public/production.
-- Login attempt throttling.
-- CSRF checks applied to login, registration, and other state-changing API requests; token comparison uses constant-time comparison.
-- CORS origin allow-list and WebSocket origin validation.
-- Security response headers.
-- Angular dev proxy for /api and /ws.
-- GitHub Actions workflow for dependency installation, Node syntax checks, Angular build, and frontend tests.
+## Implemented application areas
 
-## Existing application areas in the reused source
-
-- Resident registration with privacy consent and ID verification workflow
-- Resident SOS and incident submission with location, photos, and priority
-- Incident history, status timeline, and two-way incident messages
-- Responder profiles, specialization, availability, live GPS, distance/ETA, and dispatch
-- Administrator incident review, duplicate review, assignment, resident/staff management, and ID verification
-- Zone-based advisories and announcements
-- Notifications and WebSocket event delivery
+- Resident registration with privacy consent and ID document review/approval
+- Resident SOS and incident submission with GPS coordinates, photo attachment, and priority
+- Resident incident history, status tracking, and two-way incident messaging
+- Responder profiles, specializations, duty availability, live GPS, distance/ETA, and dispatch assignment
+- Administrator command center, incident verification, duplicate review, responder assignment, resident/staff management, and ID verification
+- Emergency zones, announcements, notifications, and WebSocket event delivery
 - Safety check-ins / roll call
 - Hotline and evacuation-center directories
 - Dashboard statistics, response-time analytics, CSV incident reports, and activity logs
-- Offline incident queue and PWA service worker assets
+- PWA application shell and offline incident queue
+- Dockerfile and Docker Compose stack with a persistent local MongoDB volume
+
+## Security and privacy work
+
+- Demo accounts are disabled by default; first administrator is bootstrapped from local environment variables.
+- Real `.env` files are excluded from Git and Docker build context; only `.env.example` is committed.
+- Password hashes use bcrypt; login attempts are throttled.
+- CSRF checks apply to login, registration, and other state-changing API requests; token comparison is constant-time.
+- CORS allows same-origin and explicitly configured origins; localhost/LAN development origins are disabled in production.
+- WebSocket connections require a valid session and validate browser origins.
+- Incident messages are limited to the reporter, assigned responder, and administrators.
+- Precise responder GPS is limited to the responder, administrators, and the reporter of that responder's active assigned incident. The same audience is used for live GPS WebSocket updates.
+- Continuous responder GPS sharing starts only while the responder is on duty and stops when availability is set to OFFLINE.
+- Offline incident queue entries are bound to the authenticated account and are only synced for that same account.
+- PWA service worker caches the app shell/static assets, not authenticated API responses or WebSocket traffic.
+- Production Docker runtime runs as the non-root Node user.
+
+See `SECURITY-REVIEW.md` for remaining risks. These measures are not a formal penetration-test certification.
 
 ## Verified by GitHub Actions
 
-Latest verified CI run: #173 (commit 7b89912).
+Latest full green verification at commit: `0b98c0170c564f6958c5d342e1f9615cf96a545e`.
 
-- Root npm ci completed successfully.
-- Frontend npm ci completed successfully.
-- Frontend npm audit passed at moderate severity; css-what was upgraded to 8.1.0.
-- Node syntax checks passed for server.js, server/data.js, and server/persistence.js.
-- Angular production build completed successfully.
+- Root `npm ci` completed successfully.
+- Frontend `npm ci` completed successfully.
+- Frontend `npm audit --audit-level=moderate` passed with no reported vulnerabilities after updating the affected transitive dependency.
+- Node syntax checks passed.
+- Angular production build passed.
+- Production Docker image build passed.
 - Six Node backend unit tests passed.
 - One Angular frontend unit test passed.
-- A MongoDB-backed integration test passed: administrator bootstrap/login, resident registration and verification, incident ownership, responder assignment, unauthorized message/status rejection, responder GPS updates, precise GPS visibility only to the assigned incident reporter, WebSocket GPS event delivery only to the authorized reporter, CSRF rejection, and untrusted-origin rejection.
-- The production Docker image built successfully.
+- MongoDB-backed API integration test passed against a disposable MongoDB 7 service. It covered administrator bootstrap/login, resident registration and approval, resident incident creation, incident ownership restrictions, responder provisioning, admin assignment, responder dispatch status, precise GPS access over REST and WebSocket for the assigned reporter, denial of precise GPS to unrelated residents, CSRF rejection, and untrusted-origin rejection.
+- CI credentials are generated per run and masked in logs.
 
 ## Not yet verified
 
-- MongoDB persistence reload, concurrent-write behavior, and backup/restore (a disposable MongoDB-backed API smoke test passes)
-- MongoDB connection, persistence reload, and concurrent-write behavior
-- Browser login/registration/CSRF flow
-- Resident/responder/admin role-boundary tests
-- WebSocket rejection of malicious Origin headers (authorized multi-client GPS event delivery and session access pass)
-- Live GPS on a physical phone and location-privacy checks
-- PWA offline install/sync and notification behavior (the service worker now avoids caching authenticated API responses)
-- Deployment with HTTPS, production cookies, and backup/restore
+- Physical Android/iOS GPS behavior, browser permission prompts, and continuous tracking during actual duty use
+- Production HTTPS deployment, secure cookie behavior behind the chosen hosting proxy, and real-device PWA installation
+- MongoDB snapshot reload, multi-instance behavior, concurrent writes, crash recovery, and backup/restore
+- Session expiry, rotation, and persistent session storage (sessions currently clear when the Node process restarts)
+- Full manual browser workflows across all Resident, Responder, and Administrator screens
+- Actual Barangay Bignay hotline numbers, evacuation centers, and emergency-zone boundaries
+- Formal security review/penetration testing and operational approval by Barangay Bignay
 
-The original Angular 22.3 / TypeScript 6 dependency set is in use. The frontend css-what advisory was fixed to 8.1.0 and the current CI audit passes.
+## Remaining completion gates
 
-## Remaining work before calling the application complete
+1. Run and record full manual role-based browser tests on desktop and mobile.
+2. Test GPS permission, duty start/stop, and live tracker updates on physical devices.
+3. Validate MongoDB persistence recovery, concurrency limits, and backup/restore.
+4. Add a production-grade persistent session store with expiry and rotation.
+5. Confirm emergency contact data, facilities, and zone boundaries with barangay officials.
+6. Deploy behind HTTPS with production MongoDB credentials, network restrictions, monitoring, and tested backups.
+7. Obtain operational sign-off before using the application for real emergency dispatch.
 
-1. Run npm ci at the root and in frontend; resolve any dependency or lockfile issues.
-2. Run Node lint, Angular production build, and Angular tests; fix all failures.
-3. Run API integration tests against a disposable MongoDB database.
-4. Verify role-based access for every endpoint, especially incident messages, responder candidate lists, and precise GPS.
-5. Review MongoDB snapshot persistence under concurrent requests and add backup/restore validation.
-6. Define session expiry/rotation and persistent session storage for production.
-7. Define GPS retention, consent, and authorized access policy.
-8. Verify real barangay hotline numbers, evacuation center details, and zone coordinates.
-9. Perform desktop/mobile browser tests, PWA/offline tests, and HTTPS deployment checks.
-
-A feature is not considered complete solely because its source exists. Completion requires relevant automated tests and manual verification.
+A source file or passing build does not by itself make a feature operationally complete. Bignay Alert must not be treated as a replacement for official emergency services.
