@@ -1,4 +1,4 @@
-import { Component, OnInit } from "@angular/core";
+import { Component, OnInit, OnDestroy } from "@angular/core";
 import { CommonModule } from "@angular/common";
 import { FormsModule } from "@angular/forms";
 import { HttpClient, HttpHeaders } from "@angular/common/http";
@@ -6,15 +6,15 @@ import { HttpClient, HttpHeaders } from "@angular/common/http";
 type User={id:string;name:string;email:string;role:string};
 type Incident={_id:string;type:string;description:string;location:string;severity:string;status:string;createdAt:string};
 @Component({selector:"app-root",standalone:true,imports:[CommonModule,FormsModule],templateUrl:"./app.component.html"})
-export class AppComponent implements OnInit {
+export class AppComponent implements OnInit, OnDestroy {\n private refreshTimer?: ReturnType<typeof setInterval>;
  readonly api="http://localhost:3000/api"; csrf=""; user:User|null=null; error=""; notice=""; mode="login"; busy=false;
  form={name:"",email:"",password:"",phone:"",address:""}; report={type:"MEDICAL",severity:"MEDIUM",location:"",description:""}; incidents:Incident[]=[]; responders:Array<{_id:string;availability:string;user:{_id:string;name:string}}> = []; notifications:Array<{_id:string;title:string;message:string;readAt:string|null}> = []; announcements:Array<{_id:string;title:string;body:string}> = []; responder={name:"",email:"",password:"",phone:"",specialization:"GENERAL",assignedArea:""}; announcement={title:"",body:"",audience:"ALL"};
  constructor(private http:HttpClient){}
- ngOnInit(){this.refreshCsrf().then(()=>this.http.get<{user:User|null}>(this.api+"/auth/me",{withCredentials:true}).subscribe(r=>{this.user=r.user;this.load();}));}
+ ngOnInit(){this.refreshCsrf().then(()=>this.http.get<{user:User|null}>(this.api+"/auth/me",{withCredentials:true}).subscribe(r=>{this.user=r.user;this.load();if(this.user)this.refreshTimer=setInterval(()=>this.load(),30000);}));}\n ngOnDestroy(){if(this.refreshTimer)clearInterval(this.refreshTimer);}
  refreshCsrf(){return new Promise<void>((resolve)=>this.http.get<{csrfToken:string}>(this.api+"/csrf",{withCredentials:true}).subscribe({next:r=>{this.csrf=r.csrfToken;resolve();},error:()=>resolve()}));}
  headers(){return new HttpHeaders({"X-CSRF-Token":this.csrf});}
  submitAuth(){this.busy=true;this.error="";const body=this.mode==="login"?{email:this.form.email,password:this.form.password}:this.form;this.http.post<{user:User}>(this.api+"/auth/"+this.mode,body,{withCredentials:true,headers:this.headers()}).subscribe({next:async r=>{this.user=r.user;await this.refreshCsrf();this.busy=false;this.load();},error:e=>{this.error=e.error?.error?.message||"Authentication failed.";this.busy=false;}});}
- logout(){this.http.post(this.api+"/auth/logout",{},{withCredentials:true,headers:this.headers()}).subscribe({next:()=>{this.user=null;this.incidents=[];this.refreshCsrf();},error:()=>this.error="Unable to sign out."});}
+ logout(){if(this.refreshTimer)clearInterval(this.refreshTimer);this.http.post(this.api+"/auth/logout",{},{withCredentials:true,headers:this.headers()}).subscribe({next:()=>{this.user=null;this.incidents=[];this.refreshCsrf();},error:()=>this.error="Unable to sign out."});}
  load(){if(!this.user)return;this.http.get<{incidents:Incident[]}>(this.api+"/incidents",{withCredentials:true}).subscribe({next:r=>this.incidents=r.incidents,error:e=>this.error=e.error?.error?.message||"Could not load incidents."});this.loadNotifications();this.http.get<{announcements:Array<{_id:string;title:string;body:string}>}>(this.api+"/announcements",{withCredentials:true}).subscribe({next:r=>this.announcements=r.announcements,error:()=>{}});if(this.user.role==="ADMIN")this.loadResponders();}
  loadNotifications(){this.http.get<{notifications:Array<{_id:string;title:string;message:string;readAt:string|null}>}>(this.api+"/notifications",{withCredentials:true}).subscribe({next:r=>this.notifications=r.notifications,error:()=>{}});}
  markNotificationRead(id:string){this.http.patch(this.api+"/notifications/"+id+"/read",{},{withCredentials:true,headers:this.headers()}).subscribe({next:()=>this.loadNotifications()});}
