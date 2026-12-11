@@ -276,6 +276,14 @@ app.use((req, res, next) => {
   next();
 });
 
+app.get('/api/health/', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'bignay-alert',
+    database: persistence.collection ? 'connected' : 'disconnected',
+  });
+});
+
 // Session hydration
 app.use((req, _res, next) => {
   const cookies = parseCookies(req.headers.cookie);
