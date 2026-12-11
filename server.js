@@ -167,6 +167,10 @@ function deliverAnnouncement(item, excludedUserId = '') {
 const app = express();
 app.set('trust proxy', 1);
 app.disable('x-powered-by');
+app.use('/api', (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store');
+  next();
+});
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
@@ -465,7 +469,7 @@ app.post('/api/users/register/', async (req, res) => {
     return res.status(400).json(errors);
   }
 
-  const passwordHash = await bcrypt.hash(String(password), 8);
+  const passwordHash = await bcrypt.hash(String(password), 12);
   const ts = nowIso();
   const zone = store.zones.get(zone_id) || store.zones.get('zone-1');
   const id = newId();
