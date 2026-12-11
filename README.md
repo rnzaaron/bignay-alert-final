@@ -1,75 +1,79 @@
 # Bignay Alert
 
-Emergency reporting and response coordination for Barangay Bignay, Valenzuela City.
+Bignay Alert is an emergency reporting and response coordination system for Barangay Bignay, Valenzuela City.
 
-## Project status
+## Application architecture
 
-This is the clean final-application repository. Implementation is active and **not yet production-complete**. See docs/PHASE_STATUS.md for implemented work, remaining features, and verification gaps.
+- Angular 22 standalone frontend in frontend/
+- Express 5 + Node.js 22 API and WebSocket server in server.js
+- MongoDB persistence in server/persistence.js
+- Shared application data and business rules in server/data.js
 
-## Roles and current capabilities
+This final repository reuses the original Jarvis application rather than replacing it with a parallel backend. Django remains available in the original repository as a reference for the earlier REST models, permissions, and tests. The final application has one production API: the Jarvis Node server.
 
-- **Resident:** account registration/login, one-tap SOS with GPS, incident reporting/history, notifications, and barangay announcements.
-- **Responder:** assigned incident register, availability, incident status updates, and browser GPS streaming while on duty.
-- **Administrator:** initial admin bootstrap, responder account provisioning, incident review/assignment, announcements, emergency-zone APIs, and audit-log APIs.
+## Roles and capabilities
 
-## Stack
-
-- Angular standalone frontend in client/
-- Node.js + Express API in server/
-- MongoDB via Mongoose
-- MongoDB-backed HTTP sessions, HTTP-only cookies, CSRF protection, role authorization
-
-MongoDB is the single production data store. Do not run two competing production APIs for the same workflows.
+- **Resident:** account registration with privacy consent and ID verification, SOS/incident reporting, incident tracking, personal notifications, two-way incident messages, safety check-ins, hotlines, evacuation centers, and profile preferences.
+- **Responder:** assigned missions, availability, live GPS updates, distance/ETA, status transitions, and incident messaging.
+- **Administrator:** command-center dashboard, incident verification and dispatch, responder and resident management, ID verification, emergency zones, announcements, roll call, evacuation centers, hotlines, reports, and activity logs.
+- **Shared:** role-based access, MongoDB persistence, CSRF protection, WebSocket updates, and offline incident queue support in the Angular client.
 
 ## Requirements
 
 - Node.js 22.22.3 or newer
-- npm 10+
+- npm
 - MongoDB 7+ or MongoDB Atlas
 
-## Quick start (PowerShell)
+## First-time setup (PowerShell)
 
-1. Copy the environment template:
+1. Copy the safe environment template:
 
        Copy-Item .env.example .env
 
-2. Edit .env. Set your MongoDB URI, a unique SESSION_SECRET (at least 32 characters), and initial admin values. Do not use example placeholders.
+2. Open .env and set:
+   - MONGODB_URI to your local MongoDB or Atlas URI.
+   - ADMIN_USERNAME to the first administrator username.
+   - ADMIN_EMAIL to the administrator email.
+   - ADMIN_PASSWORD to a unique password with at least 12 characters.
+   - CLIENT_ORIGIN to the public frontend origin when hosting the frontend separately.
 
-3. Install dependencies:
+   The first administrator is created only when the MongoDB state collection is empty. Do not use a sample/demo password.
+
+3. Install the API dependencies:
 
        npm install
 
-4. Create the first administrator account:
+4. Install the Angular dependencies:
 
-       npm run seed:admin
+       npm --prefix frontend ci
 
-   The seed command creates an admin only if the email does not already exist.
+5. Build the frontend and start the full application:
 
-5. Start the API:
+       npm run dev
 
-       npm run dev:server
+6. Open http://localhost:3000.
 
-6. In a second terminal, start Angular:
+The app serves the compiled Angular application and the API from the same origin. For frontend-only development, run npm --prefix frontend start in a second terminal; the Angular dev server proxies /api and /ws to the Node server on port 3000.
 
-       npm run dev:client
+## Demo data
 
-7. Open the Angular URL printed by the CLI (normally http://localhost:4200). API health check: http://localhost:3000/api/health.
+SEED_DEMO_DATA defaults to false. Set it to true only for local demonstrations on a disposable database. Demo mode creates sample accounts with published example passwords and sample incidents. **Never enable demo seeding on a public or production database.**
 
-See docs/LOCAL_SETUP.md for more details and API routes.
-
-## Security
+## Security notes
 
 - Real .env files are ignored by Git. Only .env.example is committed.
-- Passwords are bcrypt-hashed.
-- Sessions are stored in MongoDB and use HTTP-only cookies.
-- Unsafe API requests require a session-bound CSRF token.
-- Resident incident access is scoped to the reporter; responder access is scoped to assigned incidents.
-- Live GPS is sensitive. Keep it limited to authorized dispatch workflows and enforce retention/access rules before production.
+- Login attempts are rate-limited.
+- State-changing API requests require the CSRF cookie/header pair.
+- Browser API and WebSocket origins are checked against the configured origin allow-list.
+- WebSocket clients must have an authenticated session.
+- Incident messages are restricted to the reporter, assigned responder, and administrators.
+- Responder GPS fields are reduced for viewers who are not authorized to see precise location.
+- Sessions are held in memory and are cleared when the server restarts; users must sign in again after a restart.
 
-## Emergency-use disclaimer
+## Operational cautions
 
-Bignay Alert is a coordination aid and is not a replacement for official emergency hotlines, local emergency services, or established dispatch procedures. During a life-threatening emergency, contact official emergency services immediately.
+Verify local emergency hotline numbers, evacuation center details, zone boundaries, and responder procedures with Barangay Bignay before public launch. The system is an emergency coordination aid, not a replacement for official emergency services. During a life-threatening emergency, contact official emergency services immediately.
 
-## Verification
+## Verification status
 
-GitHub Actions is configured for server tests and an Angular production build. Do not treat a feature as complete until the relevant tests, role/permission checks, device checks, and deployment checks pass.
+Source code has been transferred and security hardening has begun. Dependency installation, frontend build, live MongoDB integration, browser/device tests, and production deployment have not yet been verified in this environment. See docs/PHASE_STATUS.md for the remaining work and verification record.
