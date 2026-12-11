@@ -32,6 +32,25 @@ test('Mongo-backed API admin flow and request protections', { timeout: 30000 }, 
   assert.equal(profile.status, 200);
   assert.equal((await profile.json()).role, 'ADMINISTRATOR');
 
+  const createResponder = await fetch(`${base}/api/users/staff/`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Cookie: cookie, 'X-CSRFToken': csrfToken },
+    body: JSON.stringify({
+      username: 'ci_responder',
+      password: process.env.TEST_RESPONDER_PASSWORD,
+      role: 'RESPONDER',
+      email: 'ci_responder@example.invalid',
+      contact_number: '09170000002',
+      specialization: 'GENERAL',
+      assigned_area: 'Barangay Bignay',
+    }),
+  });
+  assert.equal(createResponder.status, 201, await createResponder.text());
+  const responders = await fetch(`${base}/api/responders/`, { headers: { Cookie: cookie } });
+  assert.equal(responders.status, 200);
+  const responderProfiles = await responders.json();
+  assert.ok(responderProfiles.some((item) => item.username === 'ci_responder'));
+
   const noCsrf = await fetch(`${base}/api/users/logout/`, {
     method: 'POST',
     headers: { Cookie: cookie, 'Content-Type': 'application/json' },
