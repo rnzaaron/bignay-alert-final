@@ -53,6 +53,22 @@ For phone testing, prefer the full app on the computer's LAN IP (http://COMPUTER
 
 The lint command checks Node syntax. The build command compiles the Angular production frontend. The test command runs the Angular unit tests.
 
+## Docker Compose option
+
+After configuring .env with a unique first-administrator password:
+
+    docker compose up --build -d
+
+Open http://localhost:3000. Follow logs with:
+
+    docker compose logs -f app
+
+Stop the containers with:
+
+    docker compose down
+
+The named MongoDB volume is retained when containers stop. The local Compose database is intended for development/demo use; use a secured managed MongoDB service for public production.
+
 ## Demo data warning
 
 SEED_DEMO_DATA is false by default. It must remain false on any public/production database. Enabling it creates sample users with example passwords and synthetic incidents. Use only on a disposable local database.
