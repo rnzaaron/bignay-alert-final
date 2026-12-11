@@ -1,0 +1,1 @@
+import {Router} from "express";import {listZones,createZone} from "../controllers/zones.controller.js";import {allowRoles,requireAuth} from "../middleware/auth.js";const router=Router();router.use(requireAuth);router.get("/",listZones);router.post("/",allowRoles("ADMIN"),createZone);export default router;
