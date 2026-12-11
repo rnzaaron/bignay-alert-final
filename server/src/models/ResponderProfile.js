@@ -1,0 +1,3 @@
+import mongoose from "mongoose";
+const schema = new mongoose.Schema({ user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, unique: true }, specialization: { type: String, enum: ["MEDICAL", "FIRE", "POLICE", "GENERAL"], default: "GENERAL" }, availability: { type: String, enum: ["AVAILABLE", "ASSIGNED", "RESPONDING", "OFFLINE"], default: "OFFLINE", index: true }, assignedArea: { type: String, maxlength: 160 }, currentLocation: { lat: { type: Number, min: -90, max: 90 }, lng: { type: Number, min: -180, max: 180 }, updatedAt: Date } }, { timestamps: true, versionKey: false });
+export default mongoose.model("ResponderProfile", schema);
