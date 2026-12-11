@@ -295,11 +295,16 @@ app.use((req, res, next) => {
   next();
 });
 
-app.get('/api/health/', (_req, res) => {
-  res.json({
-    status: 'ok',
+app.get('/api/health/', async (_req, res) => {
+  const database = persistence.collection
+    ? await persistence.checkHealth()
+    : { connected: false, write_error: false };
+  const healthy = database.connected && !database.write_error;
+  return res.status(healthy ? 200 : 503).json({
+    status: healthy ? 'ok' : 'degraded',
     service: 'bignay-alert',
-    database: persistence.collection ? 'connected' : 'disconnected',
+    database: database.connected ? 'connected' : 'disconnected',
+    persistence: database.write_error ? 'write_error' : 'ok',
   });
 });
 
