@@ -41,7 +41,7 @@ The separate Django backend remains untouched in the original repository as a re
 
 ## Verified by GitHub Actions
 
-Latest verified commit at the time of this update: a6227d9.
+Latest verified CI run: #168 (commit 600b857).
 
 - Root npm ci completed successfully.
 - Frontend npm ci completed successfully.
@@ -50,7 +50,8 @@ Latest verified commit at the time of this update: a6227d9.
 - Angular production build completed successfully.
 - Six Node backend unit tests passed.
 - One Angular frontend unit test passed.
-- A MongoDB-backed integration test passed: database health, environment-seeded administrator login, profile/dashboard access, responder account provisioning, CSRF rejection, and untrusted-origin rejection.
+- A MongoDB-backed integration test passed: administrator bootstrap/login, resident registration and verification, incident ownership, responder assignment, unauthorized message/status rejection, responder GPS updates, precise GPS visibility only to the assigned incident reporter, WebSocket GPS event delivery only to the authorized reporter, CSRF rejection, and untrusted-origin rejection.
+- The production Docker image built successfully.
 
 ## Not yet verified
 
@@ -58,7 +59,7 @@ Latest verified commit at the time of this update: a6227d9.
 - MongoDB connection, persistence reload, and concurrent-write behavior
 - Browser login/registration/CSRF flow
 - Resident/responder/admin role-boundary tests
-- WebSocket origin/session behavior with multiple clients
+- WebSocket rejection of malicious Origin headers (authorized multi-client GPS event delivery and session access pass)
 - Live GPS on a physical phone and location-privacy checks
 - PWA offline install/sync and notification behavior (the service worker now avoids caching authenticated API responses)
 - Deployment with HTTPS, production cookies, and backup/restore
