@@ -12,6 +12,13 @@ function cookiePair(headers, name) {
 }
 
 
+async function expectStatus(response, expected) {
+  if (response.status !== expected) {
+    const body = await response.text().catch(() => '');
+    throw new Error(`Expected HTTP ${expected}, received ${response.status}: ${body}`);
+  }
+}
+
 async function connectWebSocket(cookie) {
   return new Promise((resolve, reject) => {
     const socket = new WebSocket(base.replace(/^http/, 'ws') + '/ws', { headers: { Cookie: cookie } });
@@ -55,7 +62,7 @@ async function login(username, password, csrf) {
     },
     body: JSON.stringify({ username, password }),
   });
-  assert.equal(response.status, 200, await response.text());
+  await expectStatus(response, 200);
   return `${csrf.cookie}; ${cookiePair(response.headers, 'sessionid')}`;
 }
 
@@ -75,7 +82,7 @@ async function registerAndApprove(username, password, adminCookie, csrf) {
       id_back_data: image,
     }),
   });
-  assert.equal(register.status, 202, await register.text());
+  await expectStatus(register, 202);
 
   const applicationsResponse = await fetch(`${base}/api/users/registrations/`, {
     headers: { Cookie: adminCookie },
@@ -90,7 +97,7 @@ async function registerAndApprove(username, password, adminCookie, csrf) {
     headers: { 'Content-Type': 'application/json', Cookie: adminCookie, 'X-CSRFToken': csrf.token },
     body: JSON.stringify({ status: 'VERIFIED' }),
   });
-  assert.equal(decision.status, 200, await decision.text());
+  await expectStatus(decision, 200);
   return login(username, password, csrf);
 }
 
@@ -119,7 +126,7 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
       assigned_area: 'Barangay Bignay',
     }),
   });
-  assert.equal(createResponder.status, 201, await createResponder.text());
+  await expectStatus(createResponder, 201);
 
   const responderListForAdmin = await fetch(`${base}/api/responders/`, { headers: { Cookie: adminCookie } });
   assert.equal(responderListForAdmin.status, 200);
@@ -172,14 +179,14 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
     headers: { 'Content-Type': 'application/json', Cookie: adminCookie, 'X-CSRFToken': csrf.token },
     body: JSON.stringify({ responder_id: responder.id }),
   });
-  assert.equal(assignment.status, 200, await assignment.text());
+  await expectStatus(assignment, 200);
 
   const acceptedStatus = await fetch(`${base}/api/incidents/${incident.id}/status/`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json', Cookie: responderCookie, 'X-CSRFToken': csrf.token },
     body: JSON.stringify({ status: 'ACCEPTED' }),
   });
-  assert.equal(acceptedStatus.status, 200, await acceptedStatus.text());
+  await expectStatus(acceptedStatus, 200);
 
   const reporterSocket = await connectWebSocket(residentOneCookie);
   const unrelatedSocket = await connectWebSocket(residentTwoCookie);
@@ -197,7 +204,7 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
     headers: { 'Content-Type': 'application/json', Cookie: responderCookie, 'X-CSRFToken': csrf.token },
     body: JSON.stringify({ latitude: 14.7463, longitude: 121.0046 }),
   });
-  assert.equal(gpsUpdate.status, 200, await gpsUpdate.text());
+  await expectStatus(gpsUpdate, 200);
   const locationEvent = await reporterLocationEvent;
   assert.equal(locationEvent.payload.latitude, 14.7463);
   await new Promise((resolve) => setTimeout(resolve, 150));
