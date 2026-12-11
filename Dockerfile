@@ -15,4 +15,5 @@ COPY server.js ./
 COPY server/data.js server/persistence.js ./server/
 COPY --from=frontend-build /app/frontend/dist ./frontend/dist
 EXPOSE 3000
+USER node
 CMD ["node", "server.js"]
