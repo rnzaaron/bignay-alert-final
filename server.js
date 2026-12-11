@@ -1741,7 +1741,13 @@ app.patch('/api/responders/me/availability/', requireRoles(ROLES.RESPONDER), (re
     (client) =>
       client.role === ROLES.ADMINISTRATOR ||
       client.isSuperuser ||
-      client.userId === profile.user,
+      client.userId === profile.user ||
+      Array.from(store.incidents.values()).some(
+        (incident) =>
+          incident.assigned_responder_user_id === profile.user &&
+          incident.reporter_id === client.userId &&
+          !['COMPLETED', 'CANCELLED', 'REJECTED'].includes(incident.status),
+      ),
   );
   return res.json(profile);
 });
