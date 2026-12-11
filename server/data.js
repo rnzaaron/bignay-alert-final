@@ -211,6 +211,29 @@ export function createSeededStore() {
     return { user, profile };
   }
 
+  function bootstrapAdmin() {
+    if ([...userProfiles.values()].some((profile) => profile.role === ROLES.ADMINISTRATOR)) return false;
+    const username = String(process.env.ADMIN_USERNAME || '').trim();
+    const password = String(process.env.ADMIN_PASSWORD || '');
+    if (!username && !password) return false;
+    if (!username || password.length < 12) {
+      throw new Error('Set both ADMIN_USERNAME and ADMIN_PASSWORD; the password must be at least 12 characters.');
+    }
+    if (usersByUsername.has(username)) return false;
+    addUser({
+      id: newId(),
+      username,
+      email: String(process.env.ADMIN_EMAIL || '').trim(),
+      password,
+      role: ROLES.ADMINISTRATOR,
+      contact_number: '',
+      address: 'Barangay Bignay Hall, Valenzuela City',
+      zone_id: 'zone-1',
+      is_superuser: true,
+    });
+    return true;
+  }
+
   if (process.env.SEED_DEMO_DATA === 'true') {
   // Sample SVG Data URL IDs for realistic ID verification preview
   const sampleFrontSvg =
@@ -803,5 +826,6 @@ export function createSeededStore() {
     evacuationCenters,
     safetyCheckIns,
     activityLogs,
+    bootstrapAdmin,
   };
 }
