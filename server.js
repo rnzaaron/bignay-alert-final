@@ -248,14 +248,19 @@ wss.on('connection', (ws, req) => {
   }
   const profile = user ? store.userProfiles.get(user.id) : null;
 
+  const sessionRecord = store.sessions.get(sid);
   const clientMeta = {
     ws,
+    sessionId: sid,
     userId: user ? user.id : null,
     role: profile ? profile.role : null,
     isSuperuser: Boolean(user?.is_superuser),
     zoneId: profile ? profile.zone_id : null,
   };
   wsClients.add(clientMeta);
+  const expiryDelay = Math.max(0, (sessionRecord?.expires_at || Date.now()) - Date.now());
+  const expiryTimer = setTimeout(() => ws.close(4001, 'Session expired'), expiryDelay);
+  expiryTimer.unref?.();
 
   ws.send(
     JSON.stringify({
@@ -266,9 +271,11 @@ wss.on('connection', (ws, req) => {
   );
 
   ws.on('close', () => {
+    clearTimeout(expiryTimer);
     wsClients.delete(clientMeta);
   });
   ws.on('error', () => {
+    clearTimeout(expiryTimer);
     wsClients.delete(clientMeta);
   });
 });
@@ -1139,7 +1146,12 @@ app.post('/api/users/logout/', requireAuth, (req, res) => {
     description: `User ${user.username} logged out.`,
     related_record_id: user.id,
   });
-  if (req.sessionId) store.sessions.delete(req.sessionId);
+  if (req.sessionId) {
+    store.sessions.delete(req.sessionId);
+    for (const client of wsClients) {
+      if (client.sessionId === req.sessionId) client.ws.close(4001, 'Session ended');
+    }
+  }
   res.clearCookie('sessionid', { path: '/' });
   return res.status(200).json({ message: 'Successfully logged out.' });
 });
