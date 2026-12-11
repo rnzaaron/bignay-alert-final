@@ -32,11 +32,13 @@ jobs:
         with:
           node-version: 22
       - name: Generate temporary CI credentials
+        shell: bash
         run: |
-          echo "ADMIN_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
-          echo "TEST_RESPONDER_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
-          echo "TEST_RESIDENT_ONE_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
-          echo "TEST_RESIDENT_TWO_PASSWORD=$(openssl rand -hex 24)" >> "$GITHUB_ENV"
+          for key in ADMIN_PASSWORD TEST_RESPONDER_PASSWORD TEST_RESIDENT_ONE_PASSWORD TEST_RESIDENT_TWO_PASSWORD; do
+            value="$(openssl rand -hex 24)"
+            echo "::add-mask::$value"
+            echo "$key=$value" >> "$GITHUB_ENV"
+          done
       - run: npm ci
       - name: Update vulnerable transitive frontend packages
         run: npm audit fix --prefix frontend --package-lock-only
