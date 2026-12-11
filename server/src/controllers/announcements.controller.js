@@ -1,0 +1,7 @@
+import { z } from "zod";
+import Announcement from "../models/Announcement.js";
+import Notification from "../models/Notification.js";
+import User from "../models/User.js";
+import { logActivity } from "../utils/activity.js";
+export async function listAnnouncements(req,res,next){try{const role=req.session.user.role;const audience=role==="RESIDENT"?"RESIDENTS":role==="RESPONDER"?"RESPONDERS":"ALL";const items=await Announcement.find({active:true,$or:[{audience:"ALL"},{audience}]}).sort({createdAt:-1}).limit(100);return res.json({announcements:items});}catch(e){next(e);}}
+export async function createAnnouncement(req,res,next){try{const data=z.object({title:z.string().trim().min(3).max(180),body:z.string().trim().min(3).max(5000),audience:z.enum(["ALL","RESIDENTS","RESPONDERS"]).default("ALL")}).parse(req.body);const item=await Announcement.create({...data,author:req.session.user.id});const roles=data.audience==="ALL"?["RESIDENT","RESPONDER","ADMIN"]:[data.audience==="RESIDENTS"?"RESIDENT":"RESPONDER"];const recipients=await User.find({role:{$in:roles},active:true}).select("_id");if(recipients.length)await Notification.insertMany(recipients.map(u=>({recipient:u._id,title:data.title,message:data.body.slice(0,950),type:"ANNOUNCEMENT"})));await logActivity(req,"ANNOUNCEMENT_CREATED","Announcement",item.id,{audience:data.audience});return res.status(201).json({announcement:item});}catch(e){if(e.name==="ZodError")return res.status(400).json({error:{code:"VALIDATION_ERROR",message:e.issues[0]?.message}});next(e);}}
