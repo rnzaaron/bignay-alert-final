@@ -115,6 +115,15 @@ export class MongoStorePersistence {
     await this.client.close();
   }
 
+  async checkHealth() {
+    try {
+      await this.client.db(this.databaseName).command({ ping: 1 });
+      return { connected: true, write_error: Boolean(this.lastWriteError) };
+    } catch {
+      return { connected: false, write_error: Boolean(this.lastWriteError) };
+    }
+  }
+
   async writeSnapshot(records) {
     if (!this.collection) throw new Error('MongoDB persistence is not initialized.');
     if (records.length > 0) {
