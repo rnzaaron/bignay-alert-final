@@ -1241,20 +1241,34 @@ app.post('/api/incidents/', requireRoles(ROLES.RESIDENT, ROLES.ADMINISTRATOR), (
   if (!location || !String(location).trim()) {
     errors.location = ['This field is required.'];
   }
-  if (
-    Boolean(is_sos) &&
-    (latitude === '' ||
-      latitude == null ||
-      longitude === '' ||
-      longitude == null ||
-      !Number.isFinite(Number(latitude)) ||
-      !Number.isFinite(Number(longitude)) ||
-      Number(latitude) < -90 ||
-      Number(latitude) > 90 ||
-      Number(longitude) < -180 ||
-      Number(longitude) > 180)
-  ) {
+  const hasLatitude = latitude !== '' && latitude != null;
+  const hasLongitude = longitude !== '' && longitude != null;
+  const validCoordinates =
+    hasLatitude &&
+    hasLongitude &&
+    Number.isFinite(Number(latitude)) &&
+    Number.isFinite(Number(longitude)) &&
+    Number(latitude) >= -90 &&
+    Number(latitude) <= 90 &&
+    Number(longitude) >= -180 &&
+    Number(longitude) <= 180;
+  if ((hasLatitude || hasLongitude) && !validCoordinates) {
+    errors.latitude = ['Latitude and longitude must both be valid geographic coordinates.'];
+  }
+  if (Boolean(is_sos) && !validCoordinates) {
     errors.latitude = ['A valid GPS location is required for an SOS alert.'];
+  }
+  if (photo_data) {
+    const photoMatch = typeof photo_data === 'string'
+      ? /^data:image\\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/i.exec(photo_data)
+      : null;
+    const encoded = photoMatch?.[1] || '';
+    const decodedBytes = encoded
+      ? Math.floor((encoded.length * 3) / 4) - (encoded.endsWith('==') ? 2 : encoded.endsWith('=') ? 1 : 0)
+      : 0;
+    if (!photoMatch || decodedBytes <= 0 || decodedBytes > 3 * 1024 * 1024) {
+      errors.photo_data = ['Photo must be a JPG, PNG, or WebP image up to 3 MB.'];
+    }
   }
   if (Object.keys(errors).length > 0) {
     return res.status(400).json(errors);
