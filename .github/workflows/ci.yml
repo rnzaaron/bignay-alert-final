@@ -48,6 +48,10 @@ jobs:
       - run: npm run build
       - name: Build production Docker image
         run: docker build -t bignay-alert:ci .
+      - name: Validate Docker Compose configuration
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
       - run: npm test
       - name: Start API against CI MongoDB
         run: |
