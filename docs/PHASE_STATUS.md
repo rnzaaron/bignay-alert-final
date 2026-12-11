@@ -41,7 +41,7 @@ The separate Django backend remains untouched in the original repository as a re
 
 ## Verified by GitHub Actions
 
-Latest verified CI run: #168 (commit 600b857).
+Latest verified CI run: #173 (commit 7b89912).
 
 - Root npm ci completed successfully.
 - Frontend npm ci completed successfully.
