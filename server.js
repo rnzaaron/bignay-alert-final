@@ -193,9 +193,11 @@ app.use((req, res, next) => {
   if (req.path === '/api/csrf/') {
     return next();
   }
-  const cookieToken = parseCookies(req.headers.cookie).csrftoken;
-  const headerToken = req.headers['x-csrftoken'];
-  if (!cookieToken || !headerToken || cookieToken !== headerToken) {
+  const cookieToken = parseCookies(req.headers.cookie).csrftoken || '';
+  const headerToken = String(req.headers['x-csrftoken'] || '');
+  const cookieBytes = Buffer.from(cookieToken);
+  const headerBytes = Buffer.from(headerToken);
+  if (cookieBytes.length === 0 || cookieBytes.length !== headerBytes.length || !crypto.timingSafeEqual(cookieBytes, headerBytes)) {
     return res.status(403).json({ detail: 'CSRF validation failed.' });
   }
   return next();
