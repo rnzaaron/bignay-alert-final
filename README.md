@@ -55,6 +55,33 @@ This final repository reuses the original Jarvis application rather than replaci
 
 The app serves the compiled Angular application and the API from the same origin. For frontend-only development, run npm --prefix frontend start in a second terminal; the Angular dev server proxies /api and /ws to the Node server on port 3000.
 
+## Run with Docker Compose
+
+Docker is the easiest way to run the full app and a local MongoDB instance together.
+
+1. Copy the environment template:
+
+       Copy-Item .env.example .env
+
+2. Set `ADMIN_USERNAME`, `ADMIN_EMAIL`, and a unique `ADMIN_PASSWORD` (12+ characters) in `.env`. Keep `SEED_DEMO_DATA=false`.
+
+3. Build and start the stack:
+
+       docker compose up --build -d
+
+4. Open http://localhost:3000.
+
+Check the application and database containers:
+
+       docker compose ps
+       docker compose logs -f app
+
+Stop the app without deleting its database:
+
+       docker compose down
+
+To permanently delete the local MongoDB volume and all local app data, use `docker compose down -v`. Do not run that command unless you intentionally want to erase the database.
+
 ## Demo data
 
 SEED_DEMO_DATA defaults to false. Set it to true only for local demonstrations on a disposable database. Demo mode creates sample accounts with published example passwords and sample incidents. **Never enable demo seeding on a public or production database.**
