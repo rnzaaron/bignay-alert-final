@@ -237,7 +237,7 @@ wss.on('connection', (ws, req) => {
   const sid = cookies.sessionid;
   const userId = resolveSessionUserId(sid);
   const user = userId ? store.users.get(userId) : null;
-  if (!user) {
+  if (!user || !user.is_active) {
     ws.close(4001, 'Authentication required');
     return;
   }
@@ -1103,8 +1103,8 @@ app.patch('/api/users/residents/:pk/active/', requireRoles(ROLES.ADMINISTRATOR),
   user.is_active = isActive;
 
   if (!isActive) {
-    for (const [sid, uid] of store.sessions.entries()) {
-      if (uid === user.id) store.sessions.delete(sid);
+    for (const [sid, session] of store.sessions.entries()) {
+      if (session?.user_id === user.id) store.sessions.delete(sid);
     }
   }
 
