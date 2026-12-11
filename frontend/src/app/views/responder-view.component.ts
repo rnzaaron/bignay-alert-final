@@ -249,7 +249,16 @@ export class ResponderViewComponent implements OnInit, OnDestroy {
   private lastGpsLng = this.manualLng;
 
   ngOnInit(): void {
-    if (!navigator.geolocation) return;
+    // Precise GPS is shared only while the responder has explicitly moved out of OFFLINE duty.
+    if (this.isOnDuty()) this.startGpsWatch();
+  }
+
+  private isOnDuty(): boolean {
+    return ['AVAILABLE', 'ASSIGNED', 'RESPONDING'].includes(this.api.myResponder()?.availability || '');
+  }
+
+  private startGpsWatch(): void {
+    if (this.gpsWatchId != null || !navigator.geolocation || !this.isOnDuty()) return;
     this.gpsWatchId = navigator.geolocation.watchPosition(
       (position) => {
         const lat = Math.round(position.coords.latitude * 1_000_000) / 1_000_000;
@@ -271,10 +280,15 @@ export class ResponderViewComponent implements OnInit, OnDestroy {
     );
   }
 
-  ngOnDestroy(): void {
+  private stopGpsWatch(): void {
     if (this.gpsWatchId != null && navigator.geolocation) {
       navigator.geolocation.clearWatch(this.gpsWatchId);
+      this.gpsWatchId = null;
     }
+  }
+
+  ngOnDestroy(): void {
+    this.stopGpsWatch();
   }
 
   private haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -289,7 +303,11 @@ export class ResponderViewComponent implements OnInit, OnDestroy {
 
   async setAvailability(st: ResponderProfile['availability']): Promise<void> {
     await this.api.updateMyAvailability(st);
-    this.feedback.set(`Availability updated to ${st}.`);
+    if (st === 'OFFLINE') this.stopGpsWatch();
+    else this.startGpsWatch();
+    this.feedback.set(st === 'OFFLINE'
+      ? 'Availability set to OFFLINE. Live GPS sharing has stopped.'
+      : `Availability updated to ${st}. Live GPS sharing is active while this dashboard remains open.`);
   }
 
   async advanceStatus(inc: Incident, status: string): Promise<void> {
