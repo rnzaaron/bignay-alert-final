@@ -1,0 +1,16 @@
+{
+  "name": "Bignay Alert",
+  "short_name": "BignayAlert",
+  "description": "Barangay Bignay emergency reporting and response system",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ef4444",
+  "icons": [
+    {
+      "src": "favicon.ico",
+      "sizes": "48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}
