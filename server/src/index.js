@@ -7,6 +7,10 @@ import mongoSanitize from "express-mongo-sanitize";
 import { rateLimit } from "express-rate-limit";
 import { env } from "./config/env.js";
 import { connectDatabase } from "./config/database.js";
+import { csrfToken, requireCsrf } from "./middleware/csrf.js";
+import authRoutes from "./routes/auth.routes.js";
+import incidentRoutes from "./routes/incidents.routes.js";
+import notificationRoutes from "./routes/notifications.routes.js";
 const app = express();
 app.disable("x-powered-by"); app.set("trust proxy", 1);
 app.use(helmet()); app.use(cors({ origin: env.clientOrigin, credentials: true }));
@@ -17,6 +21,11 @@ app.use(session({ name: env.sessionName, secret: env.sessionSecret, resave: fals
   cookie: { httpOnly: true, secure: env.cookieSecure, sameSite: env.cookieSameSite, maxAge: 8 * 60 * 60 * 1000 }
 }));
 app.get("/api/health", (_req, res) => res.json({ status: "ok", service: "bignay-alert-api" }));
+app.get("/api/csrf", csrfToken);
+app.use("/api", requireCsrf);
+app.use("/api/auth", authRoutes);
+app.use("/api/incidents", incidentRoutes);
+app.use("/api/notifications", notificationRoutes);
 app.use((req, res) => res.status(404).json({ error: { code: "NOT_FOUND", message: "Endpoint not found." } }));
 app.use((err, _req, res, _next) => { console.error(err); res.status(err.status || 500).json({ error: { code: "INTERNAL_ERROR", message: env.nodeEnv === "production" ? "An unexpected error occurred." : err.message } }); });
 await connectDatabase();
