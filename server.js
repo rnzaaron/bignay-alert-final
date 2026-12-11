@@ -35,12 +35,15 @@ for (const envPath of [
 }
 
 const PORT = Number(process.env.PORT || 3000);
-const allowedOrigins = new Set([process.env.CLIENT_ORIGIN, 'http://localhost:4200', 'http://127.0.0.1:4200'].filter(Boolean));
+const configuredOrigins = new Set([process.env.CLIENT_ORIGIN].filter(Boolean));
 function isAllowedBrowserOrigin(origin, host, protocol = 'http') {
   if (!origin) return true;
-  if (allowedOrigins.has(origin)) return true;
-  if (/^http:\/\/(?:10|192\.168)\.\d{1,3}\.\d{1,3}:4200$/.test(origin)) return true;
-  return origin === `${protocol}://${host}`;
+  if (origin === `${protocol}://${host}` || configuredOrigins.has(origin)) return true;
+  if (process.env.NODE_ENV !== 'production') {
+    if (origin === 'http://localhost:4200' || origin === 'http://127.0.0.1:4200') return true;
+    if (/^http:\/\/(?:10|192\.168)\.\d{1,3}\.\d{1,3}:4200$/.test(origin)) return true;
+  }
+  return false;
 }
 const HOST = '0.0.0.0';
 const DIST_DIR = path.join(__dirname, 'frontend', 'dist', 'frontend', 'browser');
