@@ -42,6 +42,8 @@ jobs:
       - run: npm audit --prefix frontend --audit-level=moderate
       - run: npm run lint
       - run: npm run build
+      - name: Build production Docker image
+        run: docker build -t bignay-alert:ci .
       - run: npm test
       - name: Start API against CI MongoDB
         run: |
