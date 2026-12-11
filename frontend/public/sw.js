@@ -1,5 +1,5 @@
 const CACHE_NAME = 'bignay-alert-shell-v1';
-const APP_SHELL = ['/', '/favicon.ico'];
+const APP_SHELL = ['/', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)));
