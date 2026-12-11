@@ -39,12 +39,21 @@ The separate Django backend remains untouched in the original repository as a re
 - Dashboard statistics, response-time analytics, CSV incident reports, and activity logs
 - Offline incident queue and PWA service worker assets
 
-## Not yet verified in this environment
+## Verified by GitHub Actions
 
-- npm dependency installation
-- Node server lint after the source transfer/security changes
-- Angular production build
-- Angular unit tests
+Latest verified commit at the time of this update: a6227d9.
+
+- Root npm ci completed successfully.
+- Frontend npm ci completed successfully.
+- Frontend npm audit passed at moderate severity; css-what was upgraded to 8.1.0.
+- Node syntax checks passed for server.js, server/data.js, and server/persistence.js.
+- Angular production build completed successfully.
+- Six Node backend unit tests passed.
+- One Angular frontend unit test passed.
+
+## Not yet verified
+
+- Live MongoDB connection, persistence reload, and concurrent-write behavior
 - MongoDB connection, persistence reload, and concurrent-write behavior
 - Browser login/registration/CSRF flow
 - Resident/responder/admin role-boundary tests
@@ -53,7 +62,7 @@ The separate Django backend remains untouched in the original repository as a re
 - PWA offline install/sync and notification behavior
 - Deployment with HTTPS, production cookies, and backup/restore
 
-An earlier CI run against the initial prototype failed during dependency resolution because its TypeScript version did not match Angular 22. The final repository now uses the original Angular 22.3 / TypeScript 6 dependency set and has a corrected CI workflow, but a passing run after the migration has not yet been observed.
+The original Angular 22.3 / TypeScript 6 dependency set is in use. The frontend css-what advisory was fixed to 8.1.0 and the current CI audit passes.
 
 ## Remaining work before calling the application complete
 
