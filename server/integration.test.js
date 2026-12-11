@@ -228,6 +228,24 @@ test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permis
   const unrelatedResponder = (await unrelatedResponderList.json()).find((item) => item.id === responder.id);
   assert.equal('latitude' in unrelatedResponder, false, 'other residents must not see precise responder GPS');
 
+  const residentTwoProfileResponse = await fetch(`${base}/api/users/profile/`, { headers: { Cookie: residentTwoCookie } });
+  await expectStatus(residentTwoProfileResponse, 200);
+  const residentTwoProfile = await residentTwoProfileResponse.json();
+  const deactivateResident = await fetch(`${base}/api/users/residents/${residentTwoProfile.user_id}/active/`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Cookie: adminCookie, 'X-CSRFToken': csrf.token },
+    body: JSON.stringify({ is_active: false }),
+  });
+  await expectStatus(deactivateResident, 200);
+  const revokedProfile = await fetch(`${base}/api/users/profile/`, { headers: { Cookie: residentTwoCookie } });
+  assert.equal(revokedProfile.status, 401, 'deactivated resident session must be revoked');
+  const revokedSocket = new WebSocket(base.replace(/^http/, 'ws') + '/ws', { headers: { Cookie: residentTwoCookie } });
+  const revokedSocketCode = await new Promise((resolve, reject) => {
+    revokedSocket.once('close', (code) => resolve(code));
+    revokedSocket.once('error', reject);
+  });
+  assert.equal(revokedSocketCode, 4001, 'deactivated residents must not reconnect to WebSocket');
+
   const noCsrf = await fetch(`${base}/api/users/logout/`, {
     method: 'POST',
     headers: { Cookie: adminCookie, 'Content-Type': 'application/json' },
