@@ -1,3 +1,0 @@
-import Notification from "../models/Notification.js";
-export async function listNotifications(req, res, next) { try { const notifications = await Notification.find({ recipient: req.session.user.id }).sort({ createdAt: -1 }).limit(100); return res.json({ notifications }); } catch (e) { next(e); } }
-export async function markRead(req, res, next) { try { const item = await Notification.findOneAndUpdate({ _id: req.params.id, recipient: req.session.user.id }, { $set: { readAt: new Date() } }, { new: true }); if (!item) return res.status(404).json({ error: { code: "NOT_FOUND", message: "Notification not found." } }); return res.json({ notification: item }); } catch (e) { next(e); } }
