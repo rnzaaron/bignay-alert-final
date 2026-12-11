@@ -16,6 +16,6 @@
     "seed:admin": "npm --workspace server run seed:admin"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.3"
   }
 }
