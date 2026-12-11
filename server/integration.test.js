@@ -107,7 +107,9 @@ async function registerAndApprove(username, password, adminCookie, csrf) {
 test('Mongo-backed API verifies auth, CSRF, resident ownership, responder permissions and GPS privacy', { timeout: 60000 }, async () => {
   const health = await fetch(`${base}/api/health/`);
   assert.equal(health.status, 200);
-  assert.equal((await health.json()).database, 'connected');
+  const healthData = await health.json();
+  assert.equal(healthData.database, 'connected');
+  assert.equal(healthData.persistence, 'ok');
 
   const csrf = await getCsrf();
   const adminCookie = await login(process.env.ADMIN_USERNAME, process.env.ADMIN_PASSWORD, csrf);
