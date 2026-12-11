@@ -1,6 +1,0 @@
-import { z } from "zod";
-import EmergencyZone from "../models/EmergencyZone.js";
-import { logActivity } from "../utils/activity.js";
-const schema=z.object({name:z.string().trim().min(2).max(120),description:z.string().max(500).optional(),severity:z.enum(["INFO","WARNING","DANGER"]),coordinates:z.array(z.array(z.tuple([z.number().min(-180).max(180),z.number().min(-90).max(90)]))).min(1)});
-export async function listZones(_req,res,next){try{return res.json({zones:await EmergencyZone.find({active:true}).sort({createdAt:-1})});}catch(e){next(e);}}
-export async function createZone(req,res,next){try{const d=schema.parse(req.body);const ring=d.coordinates[0];if(ring.length<4||ring[0][0]!==ring[ring.length-1][0]||ring[0][1]!==ring[ring.length-1][1])return res.status(400).json({error:{code:"INVALID_POLYGON",message:"Polygon boundary must have at least four points and be closed."}});const zone=await EmergencyZone.create({name:d.name,description:d.description,severity:d.severity,boundary:{type:"Polygon",coordinates:d.coordinates},createdBy:req.session.user.id});await logActivity(req,"EMERGENCY_ZONE_CREATED","EmergencyZone",zone.id);return res.status(201).json({zone});}catch(e){if(e.name==="ZodError")return res.status(400).json({error:{code:"VALIDATION_ERROR",message:e.issues[0]?.message}});next(e);}}
