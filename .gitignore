@@ -1,0 +1,14 @@
+node_modules/
+.env
+.env.*
+!.env.example
+coverage/
+dist/
+build/
+.angular/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+server/uploads/*
+!server/uploads/.gitkeep
