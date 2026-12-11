@@ -79,6 +79,7 @@ export class ApiService {
       this.profile.set(prof);
       await this.loadRoleWorkspace(prof);
       this.startRealtime();
+      void this.syncOfflineIncidentQueue();
       return true;
     } catch {
       this.profile.set(null);
