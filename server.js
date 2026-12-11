@@ -2428,6 +2428,7 @@ if (fs.existsSync(DIST_DIR)) {
 
 async function startServer() {
   store = await persistence.loadOrSeed(store);
+  if (store.bootstrapAdmin?.()) await persistence.scheduleSave(store);
   if (![...store.userProfiles.values()].some((profile) => profile.role === ROLES.ADMINISTRATOR)) {
     console.warn('No administrator account exists. Set ADMIN_USERNAME and ADMIN_PASSWORD before the first database seed.');
   }
