@@ -71,6 +71,8 @@ Docker is the easiest way to run the full app and a local MongoDB instance toget
 
 4. Open http://localhost:3000.
 
+The MongoDB container is not exposed directly on a host port; the app reaches it on the private Compose network. The local Compose database is for development/demo use.
+
 Check the application and database containers:
 
        docker compose ps
@@ -81,21 +83,6 @@ Stop the app without deleting its database:
        docker compose down
 
 To permanently delete the local MongoDB volume and all local app data, use `docker compose down -v`. Do not run that command unless you intentionally want to erase the database.
-
-## Docker Compose
-
-For a containerized local deployment:
-
-1. Copy .env.example to .env and set ADMIN_USERNAME, ADMIN_EMAIL, and a unique ADMIN_PASSWORD.
-2. Run:
-
-       docker compose up --build -d
-
-3. Open http://localhost:3000.
-4. View logs with docker compose logs -f app.
-5. Stop with docker compose down. The MongoDB named volume is retained; use docker compose down -v only when you intentionally want to delete the local database.
-
-The Compose MongoDB service is for local development/demo use and is not exposed on a host port. For public deployment, use a secured managed MongoDB deployment with authentication, backups, and network restrictions.
 
 ## Demo data
 
@@ -118,4 +105,4 @@ Verify local emergency hotline numbers, evacuation center details, zone boundari
 
 ## Verification status
 
-GitHub Actions has passed root/frontend dependency installation, the frontend moderate-severity dependency audit, Node syntax checks, the Angular production build, six backend unit tests, one Angular unit test, and a MongoDB-backed API integration smoke test covering administrator login, responder provisioning, CSRF, and CORS. Full resident-to-responder dispatch, physical-device GPS, persistence recovery, and production deployment are still unverified. See docs/PHASE_STATUS.md for the verification record and remaining work.
+GitHub Actions has passed root/frontend dependency installation, the frontend dependency audit, Node syntax checks, the Angular production build, the production Docker image build, six backend unit tests, one Angular unit test, and MongoDB-backed API integration checks covering resident registration/approval, incident ownership, admin dispatch, responder status updates, precise GPS access over REST and WebSocket, CSRF, and CORS. The most recent offline-queue account-isolation changes are awaiting their CI result. Physical-device GPS, persistence recovery, session durability, and production deployment remain unverified. See docs/PHASE_STATUS.md for the verification record and remaining work.
