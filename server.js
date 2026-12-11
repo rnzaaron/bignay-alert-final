@@ -35,6 +35,7 @@ for (const envPath of [
 }
 
 const PORT = Number(process.env.PORT || 3000);
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
 const configuredOrigins = new Set([process.env.CLIENT_ORIGIN].filter(Boolean));
 function isAllowedBrowserOrigin(origin, host, protocol = 'http') {
   if (!origin) return true;
@@ -54,6 +55,17 @@ const persistence = new MongoStorePersistence(
   process.env.MONGODB_DATABASE || 'bignay_alert',
   process.env.MONGODB_STATE_COLLECTION || 'jarvis_state',
 );
+
+function resolveSessionUserId(sessionId) {
+  if (!sessionId) return null;
+  const session = store.sessions.get(sessionId);
+  if (!session) return null;
+  if (!session.expires_at || session.expires_at <= Date.now()) {
+    store.sessions.delete(sessionId);
+    return null;
+  }
+  return session.user_id;
+}
 
 function parseCookies(cookieHeader) {
   const result = {};
@@ -223,7 +235,7 @@ wss.on('connection', (ws, req) => {
   }
   const cookies = parseCookies(req.headers.cookie);
   const sid = cookies.sessionid;
-  const userId = sid ? store.sessions.get(sid) : null;
+  const userId = resolveSessionUserId(sid);
   const user = userId ? store.users.get(userId) : null;
   if (!user) {
     ws.close(4001, 'Authentication required');
@@ -296,7 +308,7 @@ app.use((req, _res, next) => {
   const cookies = parseCookies(req.headers.cookie);
   const sid = cookies.sessionid;
   if (sid && store.sessions.has(sid)) {
-    const userId = store.sessions.get(sid);
+    const userId = resolveSessionUserId(sid);
     const user = store.users.get(userId);
     if (user && user.is_active) {
       req.user = user;
@@ -556,12 +568,13 @@ app.post('/api/users/login/', loginRateLimit, async (req, res) => {
 
   loginAttempts.delete(req.ip || req.socket.remoteAddress || 'unknown');
   const sid = crypto.randomBytes(24).toString('hex');
-  store.sessions.set(sid, user.id);
+  store.sessions.set(sid, { user_id: user.id, expires_at: Date.now() + SESSION_TTL_MS });
   res.cookie('sessionid', sid, {
     httpOnly: true,
     sameSite: 'lax',
     secure: process.env.NODE_ENV === 'production',
     path: '/',
+    maxAge: SESSION_TTL_MS,
   });
 
   const profile = store.userProfiles.get(user.id) || null;
@@ -942,7 +955,7 @@ app.patch('/api/users/staff/:userId/', requireRoles(ROLES.ADMINISTRATOR), (req, 
   profile.updated_at = nowIso();
   if (wasActive !== nextActive || role !== undefined) {
     for (const [sessionId, userId] of store.sessions) {
-      if (userId === user.id) store.sessions.delete(sessionId);
+      if (userId?.user_id === user.id) store.sessions.delete(sessionId);
     }
     for (const client of wsClients) {
       if (client.userId === user.id) client.ws.close(4003, 'Staff permissions changed');
